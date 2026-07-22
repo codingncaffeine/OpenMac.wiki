@@ -242,9 +242,9 @@ Device Control Entry fields it sets up:
 
 Open and Close are no-ops (the DCE is pre-marked open by the installer). Control and Status simply accept and complete successfully. All the real work is in Prime.
 
-### Prime: The Read Path
+### Prime: Reading and Writing
 
-Prime is called by the Device Manager with `A0` = the I/O parameter block and `A1` = the DCE. It converts the request's byte offset and byte length into a block number and block count, adds the partition's starting block, and — for a read — reuses the ROM's own `$4041D4` block-read routine rather than reimplementing a SCSI transaction from scratch:
+Prime is called by the Device Manager with `A0` = the I/O parameter block and `A1` = the DCE. It converts the request's byte offset and byte length into a block number and block count, adds the partition's starting block, then branches on whether the call was `_Read` or `_Write`: reads reuse the ROM's own `$4041D4` block-read routine; writes call a new subroutine, `wr6`, that mirrors it for a real `WRITE(6)` (see below).
 
 ```asm
 MOVE.L  A1,-(A7)                ; save the DCE -- $4041D4 clobbers A1
@@ -262,14 +262,14 @@ LSR.L   #8,D2
 LSR.L   #1,D2                    ; D2 = block count
 MOVEA.L $20(A0),A2                ; ioBuffer -> A2
 MOVE.L  $24(A0),$28(A0)           ; ioActCount = ioReqCount
+MOVEQ   #0,D5                    ; SCSI target ID 0 (both paths)
+MOVE.L  #512,D4                  ; block size (both paths; multiplied to a byte count)
 MOVE.W  $06(A0),D0                ; ioTrap: _Read = $A002, _Write = $A003
 BTST    #0,D0                    ; odd trap number => write
 BEQ.S   .read
-MOVEQ   #0,D0                    ; write: accept (see Current Status below)
+BSR.W   wr6                      ; write: real SCSI WRITE(6) (see below)
 BRA.S   .done
 .read:
-MOVEQ   #0,D5                    ; SCSI target ID 0
-MOVE.L  #512,D4                  ; block size (multiplied to a byte count inside $4041D4)
 JSR     $004041D4                ; the ROM's own SCSI READ(6); result in D0
 .done:
 MOVEA.L (A7)+,A2
@@ -294,6 +294,77 @@ The parameter-block fields it reads are the standard Device Manager `IOParam` la
 | `ioReqCount` | `0x24` | requested transfer length, in bytes |
 | `ioActCount` | `0x28` | actual transfer length, in bytes |
 | `ioPosOffset` | `0x2E` | byte offset within the device to transfer at |
+
+### Prime: The Write Path — a Real `WRITE(6)`
+
+`wr6` mirrors the ROM's own `$4041D4` read routine closely enough to reuse its calling convention (`D3` = LBA, `D2` = count, `D4` = block size, `D5` = target, `A2` = buffer), but builds a `WRITE(6)` Command Descriptor Block (opcode `0x0A`) and drives `SCSIWrite` instead of `SCSIRead`:
+
+```asm
+; wr6: SCSI WRITE(6), same shape as the ROM's $4041D4 read but CDB opcode $0A
+; and SCSIWrite (selector 6). In: D3=LBA, D2=count, D4=block size, D5=target,
+; A2=buffer. Out: D0 = SCSI status (0 = GOOD).
+MOVE.L  D7,-(A7)
+MOVEQ   #0,D7
+LEA     $09FA,A0
+MOVE.B  #$0A,(A0)+          ; WRITE(6) opcode
+SWAP    D3
+ANDI.B  #$1F,D3
+MOVE.B  D3,(A0)+            ; LBA[20:16]
+SWAP    D3
+MOVE.W  D3,(A0)+            ; LBA[15:0]
+MOVE.B  D2,(A0)+            ; block count
+CLR.B   (A0)+               ; control byte
+MULU    D2,D4               ; D4 = block size * count = total bytes
+SUBA.W  #$14,A7             ; reserve a Transfer Instruction Block on the stack
+MOVE.L  A7,D6                ; D6 = TIB pointer
+SUBQ.L  #2,A7                ; reserve a result word
+MOVE.W  #1,-(A7)             ; SCSIGet
+_SCSIDispatch
+MOVE.W  (A7),D7
+BNE.S   .err
+MOVE.W  D5,-(A7)             ; target id
+MOVE.W  #2,-(A7)             ; SCSISelect
+_SCSIDispatch
+MOVE.W  (A7),D7
+BNE.S   .err
+PEA     $09FA                ; CDB pointer
+MOVE.W  #6,-(A7)             ; CDB length
+MOVE.W  #3,-(A7)             ; SCSICmd
+_SCSIDispatch
+MOVE.W  (A7),D7
+BNE.S   .compl
+MOVE.L  D6,A0                 ; A0 = TIB
+MOVE.W  #1,(A0)+              ; scInc
+MOVE.L  A2,(A0)+              ; buffer
+MOVE.L  D4,(A0)+              ; byte count
+MOVE.W  #7,(A0)               ; scStop
+MOVE.L  D6,-(A7)              ; push the TIB POINTER -- see the bug below
+MOVE.W  #6,-(A7)              ; SCSIWrite (selector 6)
+_SCSIDispatch
+MOVE.W  (A7),D7
+.compl:
+PEA     $09FA                 ; status buffer
+PEA     $09FC                 ; message buffer
+MOVE.L  #0,-(A7)              ; timeout
+MOVE.W  #4,-(A7)              ; SCSIComplete
+_SCSIDispatch
+MOVE.W  $09FA,D7              ; status byte -> result (0 = GOOD)
+.err:
+ADDA.W  #$16,A7               ; release the reserved stack
+MOVE.W  D7,D0
+MOVE.L  (A7)+,D7
+RTS
+```
+
+**The bug found along the way:** `SCSIRead`/`SCSIWrite` both take the Transfer Instruction Block's address as a **stack argument**, pushed immediately before the selector word (`MOVE.L D6,-(A7)` then `MOVE.W #6,-(A7)` then `_SCSIDispatch`) — not implicitly through a register, the way `SCSIGet`/`SCSISelect`/`SCSICmd` take theirs. It's an easy push to miss reading a disassembly, since it sits directly next to the selector word and looks like part of the same instruction pair; the ROM's own `$4041D4` has the identical push, it just was never scrutinized this closely until the write path had to be built rather than reused wholesale. Omitting it left `SCSIWrite` reading a garbage Transfer Instruction Block pointer and address-erroring. It was caught by `--trace-devio`'s instruction-level trace (see [[Debugging and Tooling]]), which showed the fault directly: `EXC vec=3 (address error) at $00A6AE, A1=1` — the value `1` in `A1` was the giveaway that the routine was dereferencing whatever integer happened to be sitting on the stack, not a real address.
+
+**The controller's other half of the fix:** the NCR 5380 model's register 6 previously did nothing on a write. Real pseudo-DMA is symmetric — register 6 is `Input Data` on a read (already used by the read path to pull Data-In bytes) and the matching send register on a write. The fix is one line in `Ncr5380::write()`:
+
+```cpp
+case 6: dataOut(v); break;   // pseudo-DMA send: initiator -> target data (symmetric to read reg 6)
+```
+
+The Command Descriptor Block still travels over register 0, exactly as before; the block of write data itself now travels over register 6, mirroring how reads already worked.
 
 ## The Device Manager's Completion Contract
 
@@ -330,11 +401,46 @@ Internally, it builds a Command Descriptor Block at low-memory `$09FA` and drive
 
 — driving a Transfer Instruction Block with `scInc = 1` (advance the buffer pointer after each byte) and `scStop = 7` (stop on completion).
 
+## Persistence
+
+A completed write lands in `scsiImage_` — the full Apple-partitioned image `Machine` builds around the raw HFS volume at insert time — not directly in the original `hd_` buffer handed to `insertHardDisk`. `insertHardDisk` records exactly where the HFS payload begins inside that partitioned image:
+
+```cpp
+const std::size_t drvBlocks = driver.empty() ? 1u : (driver.size() + 511) / 512;
+hfsImageOffset_ = static_cast<u32>((4 + drvBlocks) * 512);   // DDM + 3 map blocks + the driver
+```
+
+and `hardDiskImage()` — the accessor a host application calls to get the disk's current contents back out for saving — copies the HFS volume back out of `scsiImage_` at that offset before returning it, so callers always see the live, written-to contents rather than the image as it was the moment the disk was attached:
+
+```cpp
+const std::vector<u8>& Machine::hardDiskImage() const {
+    if (scsiHandlesHd_ && !scsiImage_.empty() &&
+        static_cast<std::size_t>(hfsImageOffset_) + hd_.size() <= scsiImage_.size())
+        hd_.assign(scsiImage_.begin() + hfsImageOffset_,
+                   scsiImage_.begin() + hfsImageOffset_ + hd_.size());
+    return hd_;
+}
+```
+
+(The legacy path where the `.Sony` driver interception hosts the hard disk directly — still available when `scsiHandlesHd_` is false, see [[Disk IWM and Sony]] — writes `hd_` in place and never needed this indirection.)
+
+## GUI Flow: Attach, Then Restart
+
+The ROM scans the SCSI bus for devices exactly once, during its own boot sequence — attaching a disk to an already-running machine doesn't make it appear, because nothing repeats that scan later. The WPF front end handles this directly: creating or attaching a hard disk while a Mac is already running now offers to restart, and its Restart action performs a **full ROM reload** rather than a soft reset, specifically so the SCSI bus is re-scanned and the newly attached disk gets found:
+
+> "The Mac scans the SCSI bus only at startup, so a newly attached hard disk isn't visible until it restarts. Restart now to use it?"
+
+Reloading the ROM, or switching to a different hard disk, always writes the current disk's guest changes back out to its host file first (via the `hardDiskImage()` sync above), so nothing written during the session is lost across the restart.
+
 ## Current Status
 
+The SCSI hard disk stack is now end to end: mounting, reading, and writing all genuinely traverse the emulated bus, and writes persist back to the host-visible disk image.
+
 - The HFS volume **mounts over the emulated SCSI bus on the first attempt**: `_MountVol` returns result `0x0000`.
-- Runtime file reads **genuinely traverse the SCSI bus end to end** — real Selection sequences, real Command Descriptor Blocks, and thousands of Data-In bytes have been observed flowing through the NCR 5380 model, not a host-side shortcut standing in for the disk.
-- **Writes are the next phase.** The driver's Prime currently accepts a `_Write` call and completes it successfully without actually issuing a SCSI `WRITE(6)` — the controller model itself already supports a full write data phase, but the 68k driver doesn't drive it yet, and persisting a write back through to the host-side disk image afterward is separate hardening work still in progress. This page will be updated once write persistence lands.
+- **Reads and writes both traverse the SCSI bus.** Real Selection sequences, real Command Descriptor Blocks — including genuine `WRITE(6)` commands, not just `READ(6)` — and both Data-In and Data-Out phases have been observed carrying real bytes through the NCR 5380 model, not a host-side shortcut standing in for the disk.
+- **Writes persist.** A write's bytes are committed by the controller into the partitioned disk image and synced back out to the host-visible image (see Persistence, above); the GUI writes this back to the on-disk file before a reload or disk switch (see GUI Flow, above).
+
+What's verified so far, specifically: mounting, reading, and writing over the bus, all headless. **Not yet verified:** installing a full System onto a SCSI volume from scratch, and booting *from* a SCSI hard disk as the startup device — today's boot paths are the floppy and the ROM disk (see [[Boot Process]]), with the SCSI volume mounting as a data disk once the System is already up. Those are the natural next milestones now that the bus-level mechanics are solid.
 
 ## Development History
 
@@ -346,3 +452,4 @@ For the full reverse-engineering account, see [[Clean-Room Methodology]]; the ph
 - **The Apple disk layout.** Confirmed the ROM reads block 0, finds the driver descriptor, reads the driver partition, and walks all three partition-map entries correctly.
 - **The ROM's driver-load path, fully reverse-engineered.** The `$404092` → `$4041D4` → `$404120` → `$40427C` → `$4041AE` → `$404110` chain above, including the rotate-add checksum and the discovery that the driver partition must *not* carry the bootable status flag. The installer ran for the first time here, confirmed with a marker write to a known address.
 - **The DCE install.** The obvious approach — calling the ROM's own `_DrvrInstall` trap — did not actually populate the unit table; dumping the unit table with the debugger showed the target slot still empty even after the trap reported success. The fix was to build the Device Control Entry and its unit-table handle by hand, mirroring the ROM's own `.Sony` DCE layout field-for-field, which is the installer documented above. That unblocked the mount.
+- **Real SCSI `WRITE(6)` and persistence.** The driver's Prime routine now branches on the trap's read/write bit: reads still reuse the ROM's own `$4041D4`; writes call the new `wr6` subroutine, which mirrors it but builds a `WRITE(6)` CDB and drives `SCSIWrite` instead of `SCSIRead`. Getting `SCSIWrite` working exposed the stack-argument bug described above (caught by an instruction-level `--trace-devio` trace at the exact faulting address), and the controller itself needed one more fix — register 6 accepting Data-Out on a write, symmetric with its existing Data-In behavior on a read. Writes are then synced back out of the partitioned image so a host application sees them.

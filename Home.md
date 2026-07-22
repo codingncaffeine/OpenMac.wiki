@@ -13,7 +13,7 @@ OpenMac emulates the Macintosh Classic — a cost-reduced Macintosh SE, close en
 - **Boots System 6 to a working Finder desktop**, two independent ways: from a floppy disk image (System 6.0.8), and by forcing the Classic ROM's own built-in System 6.0.3 "ROM disk" via the documented Cmd-Opt-X-O startup combination. See [[Boot Process]].
 - **Mouse and keyboard work at the desktop** — a full ADB transceiver model, including the service-request behavior needed to keep both the mouse and the keyboard alive under the ROM's autopoll.
 - **Sound plays** — the startup chime and system sounds are produced by sampling the machine's own emulated PWM sound buffer, not a bundled recording.
-- **A real HFS hard disk mounts over an emulated SCSI bus, on the first attempt.** A from-scratch NCR 5380 controller model, a hand-built Apple Partition Map, and a hand-assembled 68k disk driver work together so the ROM's own boot code discovers, validates, loads, and runs a disk driver exactly as it would on real hardware — no host-side shortcut standing in for the disk. See [[SCSI Hard Disk]], the project's current centerpiece.
+- **A real HFS hard disk mounts over an emulated SCSI bus, on the first attempt — and reads and writes both genuinely traverse the bus, with writes persisted back to the host disk image.** A from-scratch NCR 5380 controller model, a hand-built Apple Partition Map, and a hand-assembled 68k disk driver work together so the ROM's own boot code discovers, validates, loads, and runs a disk driver exactly as it would on real hardware — no host-side shortcut standing in for the disk. See [[SCSI Hard Disk]], the project's current centerpiece.
 - The 68000 core is validated against the SingleStepTests 680x0 conformance suite: 100% state accuracy, 99% cycle accuracy.
 
 ## Architecture At a Glance
@@ -28,12 +28,12 @@ OpenMac emulates the Macintosh Classic — a cost-reduced Macintosh SE, close en
 | Sound | Working | Per-scanline PWM sample readout |
 | Floppy (.Sony replacement) | Working | High-level driver hook, not IWM bit-level emulation |
 | ROM-disk boot (Cmd-Opt-X-O) | Working | Boots the ROM's built-in System 6.0.3 |
-| SCSI hard disk (NCR 5380) | Reads working, mounts over the real bus | Write persistence is the open item — see [[SCSI Hard Disk]] |
+| SCSI hard disk (NCR 5380) | Working | Mounts, reads, and writes over the real bus, with writes persisted — see [[SCSI Hard Disk]] |
 | libretro core | Planned | So OpenMac can run inside a frontend |
 
 ## Wiki Pages
 
-- [[Architecture]] — the 68000 core, VIA, RTC, ADB, video, IWM/.Sony replacement, memory map, and boot overlay
+- [[Architecture]] — index to the hardware reference: the 68000 core, memory map, VIA, RTC, ADB, floppy driver, video, sound, and serial, each with its own clean-room receipts page
 - [[Clean-Room Methodology]] — how everything here was reverse-engineered from public documentation and the ROM's own behavior, and how that discipline was maintained
 - [[SCSI Hard Disk]] — the NCR 5380 model, the Apple Partition Map disk layout, the hand-built 68k driver, and the ROM disassembly that made it possible
 - [[Boot Process]] — the boot overlay, the RAM test, boot-device selection, the floppy path, and the ROM-disk boot combination
