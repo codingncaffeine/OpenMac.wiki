@@ -17,7 +17,7 @@ In order of how directly a fact may be used:
 
 ## The Receipts Discipline
 
-Every non-obvious hardware fact in this wiki is tied to a specific, checkable observation, not an assumption. In practice that meant:
+Every non-obvious hardware fact in this wiki is tied to a specific, checkable observation, not an assumption; those facts are collected, with their sources and how each was confirmed, in the [[Clean-Room Receipts]] ledger — a single auditable table, so the clean-room claim can be checked at a glance rather than reconstructed from fifteen subsystem pages. In practice the discipline meant:
 
 - **Verified ROM addresses, not approximate regions.** The disk-driver checksum routine, for instance, is not "somewhere in the boot path" — it is `$40427C`, confirmed by disassembling the routine and matching its behavior against a constructed test case (see [[SCSI Hard Disk]]).
 - **Register conventions confirmed by the ROM's own access pattern, not just the datasheet.** The NCR 5380's arbitration-in-progress bit was confirmed by watching the ROM's self-test poll it and take the success path only once the model set it correctly.

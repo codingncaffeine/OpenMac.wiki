@@ -101,3 +101,6 @@ This nudge has to be used carefully: during the boot-time "wait for the ADB bus 
 - [[Boot Process]] — the Cmd-Opt-X-O keycodes this same transceiver injects to force the ROM disk
 - [[VIA 6522]] — the shift register and port B lines ADB rides on
 - [[Debugging and Tooling]] — `--trace-adb` and the ADB command/response trace
+
+---
+*Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

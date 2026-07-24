@@ -72,3 +72,6 @@ Exactly the same Device Manager completion contract documented in full on the [[
 ## Post-Boot Disk Swaps
 
 The ROM notices a disk change by **polling** the drive's sense line and status flag, not through the event manager watching for a bare "disk inserted" event. A swap has to look, to the running System, like the old disk actually left and a new one arrived: `insertFloppy` on a post-boot swap flags the drive empty for a short window, then drops the new image in and flags a disk present, and `Machine::runFrame` posts a disk-inserted event so the System re-reads the volume through `sonyPrime` — mounting it directly or posting a bare event first did not satisfy the "please insert the disk" modal; the full eject/re-insert sequence was needed.
+
+---
+*Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

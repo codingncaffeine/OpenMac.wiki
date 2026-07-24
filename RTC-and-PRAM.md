@@ -56,3 +56,6 @@ Write-protect is honored in `writeRegister()` for every register except `0x0D` i
 ## The One-Second Interrupt
 
 `Machine::tickDevices` accumulates CPU cycles and, once 7,833,600 have elapsed (one second at the machine's 7.8336 MHz clock), calls `Rtc::tickSecond()` (incrementing the seconds counter) and pulses [[VIA 6522]] CA2 — the interrupt source the OS's one-second heartbeat rides on.
+
+---
+*Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

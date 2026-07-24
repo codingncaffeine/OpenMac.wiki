@@ -19,7 +19,7 @@ Reads and writes to unmapped or not-yet-modeled regions are logged to the machin
 
 ## RAM and ROM Sizing
 
-RAM size is configurable (1, 2, 2.5, or 4 MB via `Config::ramSize`); both RAM and ROM are masked to a power-of-two size for fast wraparound addressing (`ramMask_`, `romMask_`) — the ROM image (512 KB on the Classic) is padded with `0xFF` up to the next power of two if it isn't one already, then mirrored across its window by masking.
+RAM size is configurable (1, 2, 2.5, or 4 MB via `Config::ramSize`) — the memory configurations a real Macintosh Classic supported, from the 1 MB soldered on the logic board up to 4 MB with a RAM expansion card fitted. Both RAM and ROM are masked to a power-of-two size for fast wraparound addressing (`ramMask_`, `romMask_`) — the ROM image (512 KB on the Classic) is padded with `0xFF` up to the next power of two if it isn't one already, then mirrored across its window by masking.
 
 ## The Boot Overlay
 
@@ -45,3 +45,6 @@ While active, the overlay affects reads only, and only within the ROM-image-size
 ## KeyMap Instrumentation
 
 As a standing piece of reverse-engineering instrumentation (not something a real Mac has), `read8` tracks every read of the low-memory KeyMap region (`$174`-`$183`) — the first PC that ever reads it, and every distinct PC that does — which is exactly what made it possible to enumerate every ROM routine that consults the keyboard state during the [[Boot Process]] investigation.
+
+---
+*Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

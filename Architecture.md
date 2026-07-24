@@ -18,4 +18,14 @@ This page is a short index. Each hardware unit has its own page with the actual 
 
 The newest and most involved subsystem, the NCR 5380 SCSI controller and everything built on top of it, has its own dedicated deep-dive rather than living in this index: see [[SCSI Hard Disk]].
 
-For the reverse-engineering discipline behind all of the above, see [[Clean-Room Methodology]]. For how it was all diagnosed and verified, see [[Debugging and Tooling]].
+## The Frame Loop
+
+The pages above describe each device in isolation; this is how they interleave in time. `Machine::runFrame` advances the machine by exactly one 60.15 Hz video frame, and every other cadence is derived from the CPU's own cycle count as it runs — there is no separate scheduler thread:
+
+- **Per instruction** — `stepInstruction` latches the pending interrupt level from the VIA (`setIrqLevel(via.irqAsserted() ? 1 : 0)`), executes one 68000 instruction, then calls `tickDevices` with that instruction's cycle count. `tickDevices` advances device time from the same clock: the [[VIA 6522]] ticks once per 10 CPU cycles (783.36 kHz), and a one-second accumulator fires the [[RTC and PRAM]] tick (and pulses CA2) every 7,833,600 cycles.
+- **Per scanline** — the frame is 370 lines of 352 cycles. After running each line's worth of instructions, one [[Sound]] sample is read from the PWM buffer. `/VBL` ([[VIA 6522]] CA1) is driven high at line 0 and pulsed low at line 342, so the vertical-blank interrupt fires for the visible 342 lines out of every 370.
+- **Per frame** — at the VBL point, a single [[ADB]] idle-wake nudge keeps the ROM's autopoll cycling (with the back-off described on the ADB page), and — once the System is up — a guarded `_MountVol` pump attaches a pending [[SCSI Hard Disk]] volume.
+
+In short: CPU cycles are the master clock, the VIA divides them down to its own tick and the one-second RTC pulse, scanlines pace sound and the VBL, and the frame boundary is where VBL and the once-per-frame housekeeping happen.
+
+For the reverse-engineering discipline behind all of the above, see [[Clean-Room Methodology]] and its [[Clean-Room Receipts]] ledger. For how it was all diagnosed and verified, see [[Debugging and Tooling]].

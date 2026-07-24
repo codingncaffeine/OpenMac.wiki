@@ -4,6 +4,7 @@
 - [[Home]]
 - [[Architecture]]
 - [[Clean-Room Methodology]]
+- [[Clean-Room Receipts]]
 
 **Hardware Reference**
 - [[CPU 68000]]

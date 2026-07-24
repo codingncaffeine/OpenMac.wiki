@@ -31,3 +31,6 @@ Only two read registers are modeled, and only with fixed values:
 | anything else | `0` | (logged as `SCCd` in the access log) |
 
 That's enough for the ROM's boot-time serial-port presence checks to succeed without hanging. No actual byte ever moves over a modeled serial line.
+
+---
+*Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

@@ -35,6 +35,7 @@ OpenMac emulates the Macintosh Classic — a cost-reduced Macintosh SE, close en
 
 - [[Architecture]] — index to the hardware reference: the 68000 core, memory map, VIA, RTC, ADB, floppy driver, video, sound, and serial, each with its own clean-room receipts page
 - [[Clean-Room Methodology]] — how everything here was reverse-engineered from public documentation and the ROM's own behavior, and how that discipline was maintained
+- [[Clean-Room Receipts]] — the provenance ledger: every load-bearing reverse-engineered fact, its source tier, and how it was verified, in one auditable table
 - [[SCSI Hard Disk]] — the NCR 5380 model, the Apple Partition Map disk layout, the hand-built 68k driver, and the ROM disassembly that made it possible
 - [[Boot Process]] — the boot overlay, the RAM test, boot-device selection, the floppy path, and the ROM-disk boot combination
 - [[Debugging and Tooling]] — the headless trace tool and debugger primitives that drove every one of these bring-ups

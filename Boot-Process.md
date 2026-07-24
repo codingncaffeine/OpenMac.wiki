@@ -6,7 +6,7 @@ From power-on to a usable Finder desktop, the Macintosh Classic's ROM runs the s
 
 At reset, the 68000 needs its initial stack pointer and program counter from address 0 — but address 0 is normally RAM, which powers up with undefined contents. Real Macintosh hardware solves this with a boot overlay: a latch that, while set, mirrors the ROM read-only across the low part of the address space (so the reset vectors are read from ROM instead of uninitialized RAM), while writes still reach the real RAM underneath.
 
-The detail that matters for emulation is that this latch only ever goes one way. It is set by power-on reset, cleared the first time the ROM itself drives a specific VIA output pin (port A, bit 4) low — and once cleared, nothing sets it back, including the 68000 `RESET` instruction, and including the ROM driving that same pin high again later for an unrelated purpose. An early model that treated the overlay as a simple "mirrors whatever the pin currently reads" toggle corrupted low memory the moment the ROM reused that pin, producing bad jumps that took real effort to trace back to the overlay. Modeling it as a proper one-way latch fixed it. Full detail on the memory map this overlay affects is on the [[Architecture]] page.
+The detail that matters for emulation is that this latch only ever goes one way. It is set by power-on reset, cleared the first time the ROM itself drives a specific VIA output pin (port A, bit 4) low — and once cleared, nothing sets it back, including the 68000 `RESET` instruction, and including the ROM driving that same pin high again later for an unrelated purpose. An early model that treated the overlay as a simple "mirrors whatever the pin currently reads" toggle corrupted low memory the moment the ROM reused that pin, producing bad jumps that took real effort to trace back to the overlay. Modeling it as a proper one-way latch fixed it. Full detail on the memory map this overlay affects is on the [[Memory Map and Overlay]] page.
 
 ## The RAM Test
 
@@ -53,4 +53,7 @@ Getting a mouse click or a keystroke to arrive safely *while the machine is stil
 - The ADB interrupt line must stay high through an entire data transfer; pulling it low mid-response is read by the ROM's ADB manager as an unsolicited device event and wedges the boot.
 - After the periodic idle wake used to keep the ROM's autopoll cycling (see [[Architecture]]), the ROM reads pending data without re-issuing a command, so gating the shift on a transaction being formally "open" stalled forever waiting for a command that was never coming.
 
-Both are described in full on the [[Architecture]] page's ADB section; they matter here because they are specifically what makes it safe to hand control to the mouse or keyboard *during* the boot sequence rather than only after it settles at the desktop.
+Both are described in full on the [[ADB]] page; they matter here because they are specifically what makes it safe to hand control to the mouse or keyboard *during* the boot sequence rather than only after it settles at the desktop.
+
+---
+*Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*
