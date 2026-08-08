@@ -185,11 +185,13 @@ The bytes at the driver partition are not a Resource Manager `DRVR` resource loa
 
 ### The Installer
 
-The installer's job is to hand-build a Device Control Entry (DCE) and a unit-table slot pointing at it — exactly the way the ROM's own driver-install code does it, confirmed field-for-field against the ROM's own `.Sony` DCE with the debugger's structure dump. The one non-obvious wrinkle is that a unit-table entry is not a raw pointer to the DCE: it is a **locked Handle** — a pointer to a small master-pointer cell (with the lock bit set) that in turn points at the DCE, matching the classic Memory Manager's own handle convention. Skipping that indirection is a subtle enough mistake that it can look correct until the Device Manager tries to dereference the slot the way it actually does.
+The installer's job is to hand-build a Device Control Entry (DCE) and a unit-table slot pointing at it — exactly the way the ROM's own driver-install code does it, confirmed field-for-field against the ROM's own `.Sony` DCE with the debugger's structure dump. The one non-obvious wrinkle is that a unit-table entry is not a raw pointer to the DCE: it is a **Handle** — a pointer to a small master-pointer cell that in turn points at the DCE, matching the Memory Manager's own handle convention. Skipping that indirection is a subtle enough mistake that it can look correct until the Device Manager tries to dereference the slot the way it actually does.
+
+⚠ **The master pointer goes in unflagged, and this listing used to get that wrong.** Because the entry is a *locked* handle, and because the 24-bit Memory Manager keeps a block's lock bit in the high byte of its master pointer, the installer originally ORed `$80000000` in to look like the real article. That is invisible for as long as the machine folds high address bits away — which 24-bit mode does, on both machines, always. Switch the [[Quadra 650]] to **32-bit addressing** and the folding stops: the ROM's first `IODone` fetches the pointer back out of the unit table, addresses `$8000DDE4`, and nothing answers. The machine stops at a boot failure before a block of the System has been read, with the disk attached and perfectly healthy. A 32-bit master pointer carries no flag bits at all, and nothing consults this one in 24-bit mode either.
 
 ```asm
 ; A0 in: the Apple_HFS partition-map entry the ROM matched
-LEA     drvr(PC),A2            ; A2 = &DRVR header (offset 0x5C in this blob)
+LEA     drvr(PC),A2            ; A2 = &DRVR header (offset 0x54 in this blob)
 MOVE.L  8(A0),D3               ; D3 = pmPyPartStart, before A0 is clobbered
 MOVE.L  #$30,D0                ; sizeof(DCE)
 _NewPtr,Sys,Clear              ; A0 = new DCE
@@ -198,9 +200,7 @@ MOVE.L  D3,$14(A3)             ; DCE.dCtlStorage = partition's physical start bl
 MOVEQ   #4,D0
 _NewPtr,Sys,Clear              ; A0 = new master-pointer cell (the Handle body)
 MOVEA.L A0,A4                  ; A4 = handle
-MOVE.L  A3,D0
-ORI.L   #$80000000,D0          ; set the locked-master-pointer flag
-MOVE.L  D0,(A4)                ; *handle = flagged DCE pointer
+MOVE.L  A3,(A4)                ; *handle = DCE pointer, unflagged (see above)
 MOVEA.L ($011C).W,A1           ; A1 = UTableBase
 MOVE.L  A4,4(A1)                ; UTableBase[1] = handle  (unit-table slot for refNum -2)
 MOVE.L  A2,(A3)                 ; DCE.dCtlDriver = &DRVR

@@ -2,6 +2,8 @@
 
 The Macintosh real-time clock and parameter RAM live in one chip, addressed entirely through three [[VIA 6522]] port B lines — there is no memory-mapped register interface. This page documents the serial protocol and the register map behind it.
 
+It is the same 343-0042 part on both machines: the [[Quadra 650]] bit-bangs the identical protocol through its VIA1, so one model serves both.
+
 ## Wire Protocol
 
 | Line | VIA port B bit | Direction |
@@ -56,6 +58,40 @@ Write-protect is honored in `writeRegister()` for every register except `0x0D` i
 ## The One-Second Interrupt
 
 `Machine::tickDevices` accumulates CPU cycles and, once 7,833,600 have elapsed (one second at the machine's 7.8336 MHz clock), calls `Rtc::tickSecond()` (incrementing the seconds counter) and pulses [[VIA 6522]] CA2 — the interrupt source the OS's one-second heartbeat rides on.
+
+## Persistence — the part that survives being switched off
+
+Parameter RAM is the only part of a Macintosh that survives power-off, and
+everything the user sets that is not a file lives in it: the startup disk,
+32-bit addressing, the alert volume, the date.
+
+For a long time OpenMac's was `std::array<u8,256>` in the chip and nothing more,
+so **every launch was a dead battery**. The ROM found blank PRAM, wrote its
+defaults over the top, and the machine forgot every choice that had ever been
+made in a control panel.
+
+That is not a cosmetic loss. A machine with 136 MB fitted kept coming up in
+**24-bit mode, where usable RAM is capped at 8 MB** — measurable as Gestalt
+`'addr'` reading 4, meaning *32-bit capable, 32-bit addressing off* — so a
+1988 application could be refused for lack of memory on a machine with 136 MB
+in it. The Process Manager was telling the truth; the setting that fixes it
+lives in PRAM, so it could never stick.
+
+PRAM is now saved beside the front end's settings, per machine
+(`pram-classic.bin`, `pram-quadra.bin`, plus a timestamp file). It is **loaded
+before the machine runs a single frame** — the ROM reads PRAM during startup and
+never asks again — and saved both when the app closes and whenever the machine
+is torn down to change monitor or RAM.
+
+⭐ **The blob is opaque on purpose**: a magic word, a version, the 256 XPRAM
+bytes exactly as the guest wrote them, and the clock. Neither side interprets a
+byte. So whatever a control panel stores comes back, including the parts of PRAM
+nobody here has identified, and no byte offset ever has to be looked up. Time
+spent switched off is added on load, the way a battery keeps counting.
+
+The check that it is real rather than a formality: one boot leaves 29 of the 256
+XPRAM bytes set; a second boot restored from the first comes back with 37 — the
+machine accumulating state instead of starting over.
 
 ---
 *Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

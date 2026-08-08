@@ -1,6 +1,11 @@
 # Debugging and Tooling
 
-None of the reverse-engineering documented elsewhere in this wiki would have been tractable by staring at a running screen. OpenMac's actual debugging tool is `openmac_trace`, a headless command-line program (built from `tests/boottrace/main.cpp`) that runs the emulated machine for a chosen number of frames and reports, in as much structured detail as asked for, exactly how far it got and what happened along the way. Everything in [[SCSI Hard Disk]] and [[Boot Process]] was diagnosed and verified through this tool, not through visual inspection of the emulated screen.
+None of the reverse-engineering documented elsewhere in this wiki would have been tractable by staring at a running screen. OpenMac's actual debugging tools are two headless command-line programs that run a machine for a chosen number of frames and report, in as much structured detail as asked for, exactly how far it got and what happened along the way:
+
+- **`openmac_trace`** (from `tests/boottrace/main.cpp`) drives the Macintosh Classic.
+- **`openmac_trace040`** (from `tests/boottrace040/main.cpp`) drives the [[Quadra 650]].
+
+Everything in [[SCSI Hard Disk]], [[Boot Process]] and every Quadra page was diagnosed and verified through these, not through visual inspection of the emulated screen.
 
 ## Running It
 
@@ -65,6 +70,104 @@ With no flags beyond `--rom`, it runs the requested number of frames and prints 
 | `--mouse-walk` / `--boot-nudge` | drives synthetic mouse input during specific boot windows, to reproduce and verify input-during-boot issues |
 | `--key-test` | injects a key event post-boot and reports whether KeyMap and the ADB stat counters moved |
 | `--swap-floppy PATH` | boots, then swaps in a second floppy image and reports whether the volume queue grew |
+
+## The Quadra tool
+
+`openmac_trace040` grew a different instrument set, because the questions the
+Quadra asked were different: not "did this trap run?" but "which of six branches
+into this error exit was taken, and which register was already wrong when it
+got there?"
+
+```
+openmac_trace040 --rom <path> [--harddisk <img>] [--ram-mb N] [--monitor G P] [--frames N] [flags...]
+```
+
+**Machine setup**
+
+| Flag | Effect |
+|---|---|
+| `--harddisk` / `--harddisk2` / `--cd` | attach a disk to a SCSI seat, or a disc |
+| `--dropbox DIR` / `--dropbox-add FILE` | serve a host folder as a volume, and drop a file into it mid-run |
+| `--monitor GROUNDED PAIRS` | which display is plugged into the video port |
+| `--pram FILE` / `--save-pram FILE` | load and save the battery. Two runs of the pair are what prove a control-panel setting is still there next time |
+| `--ram-mb N` | ⛔ run the size the *user* runs. Two bugs hid behind an 8 MB default and appeared only above 16 MB |
+| `--make-hd SRC DST MB` / `--make-blank` | build a bootable or blank volume |
+
+**Seeing the state**
+
+| Flag | Effect |
+|---|---|
+| `--diag` | the diagnostic snapshot: the CPU's recent-PC ring **and the count of distinct addresses in it** (a handful = a wait loop, 128 = healthy), then low memory, then every device's latched state |
+| `--drivers` | every driver in the unit table, by name, with its handle, DCE, flags and DRVR pointer |
+| `--disks` | every mounted volume, every drive queue entry, and whether a medium is actually seated |
+| `--gestalt` | what the machine says about itself — including `'addr'`, which is how you ask whether 32-bit addressing is on |
+| `--dump-range LO HI FILE` / `--find HEX` | guest memory out to a file, or scanned for bytes |
+
+**Finding the moment it went wrong**
+
+| Flag | Effect |
+|---|---|
+| `--fault-trail N [SITES]` | the last N instructions **before** an access fault, with registers. `--trail` runs forward from an address you already suspect; when a register is already wrong by the time it faults, the question is where it turned over, and that is behind the fault |
+| `--back-trail PC N [SITES]` | the same ring, dumped when execution *reaches* an address instead of when it faults |
+| `--io-trace FROM TO PCLO PCHI BUDGET` | every device access a given range of code makes in a frame window. The PC filter is what makes it readable — the ROM's own interrupt traffic drowns a driver's few dozen accesses |
+| `--watch-mem ADDR [LEN] [BUDGET]` | every write to an address, **with the PC that made it** |
+| `--fp-trail PC N` | the last N floating-point instructions before an address is reached, each with the FP0/FPSR it left. Fires only after the address is hit 100,000 times, so a busy routine passes and a stuck one trips it |
+| `--disasm ADDR N` / `--disasm-live ADDR N` | a listing off the power-on bus, or one taken at the end of a run so code the System loaded into RAM can be read |
+
+**Driving the guest**
+
+`--click X Y`, `--dclick`, `--drag`, `--drag3` (hierarchical submenus) and
+`--wiggle` drive the real pointer through ADB, closed-loop on the low-memory
+mouse position. Steps stay at three pixels or fewer, because the System's
+pointer **acceleration** makes larger ones oscillate and miss. A screenshot is
+taken after each click, and for a drag it is taken **while the button is still
+held** — the only moment an open menu is on screen to read positions from.
+Media are ordered script steps too: `--insert`, `--eject-now`, `--reinsert`,
+`--wait`, `--floppy-at`, `--save-floppy`, `--save-hd`, `--shutdown`.
+
+### A worked example
+
+The 32-bit addressing failure on [[Quadra 650]] took four of these in sequence,
+and no guesswork:
+
+1. `--diag` with and without `--pram` — one run reaches the Finder, the other
+   sits at IPL 7 with a frozen tick count.
+2. Comparing the two runs' periodic PC samples narrowed the divergence to a
+   sixty-frame window.
+3. `--back-trail` on the faulting instruction printed the forty instructions
+   into it, and showed the exact instruction where an address register went from
+   clean to `$8000DDE0`.
+4. `--watch-mem` on the address that instruction loaded from named the **PC that
+   wrote the bad value** — and it was in guest RAM, not ROM, which is what
+   identified the culprit as code this project had planted rather than anything
+   Apple shipped.
+
+## Instruments that lie
+
+A wrong instrument is worse than none, because it is believed. Four traps found
+the hard way, all of them worth checking before trusting a result:
+
+- **Check a log for truncation before reading its tail as a state.** The device
+  access log caps at 4,000 entries. It filled up mid-read, and the last thing in
+  it looked exactly like an endless poll of the SCSI chip — a whole session was
+  spent chasing that. A targeted watch on the same address found zero hits.
+- **Drain every phase, not just the one you were looking at.** The audio
+  recorder pulled samples only during the boot loop, so a sound played during
+  the click-driving phase could not possibly appear in the recording. That
+  produced "sound is silent" twice from a recording that never had it.
+- **A diagnostic must read model state, never a device's `read()`.** Reading the
+  sound chip's status register clears its latch and reading the SCC advances its
+  register pointer — an observer built out of device reads changes what it is
+  reporting.
+- **Frame-boundary samples are biased**, because the boundary *is* the vertical
+  blank. Every sample lands in the interrupt dispatcher, which makes an idle
+  machine and a busy one look identical.
+
+And one about the guest rather than the tool: **order a late crash against what
+the application was doing before calling it debris.** A bus error dismissed once
+as a "post-quit straggler" turned out to be the installer drawing its
+insert-the-next-disk dialog — it had not finished at all, and the traps after
+the fault were the System closing a dead application's files.
 
 ## The Debugger Primitives
 

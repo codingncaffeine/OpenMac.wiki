@@ -2,6 +2,8 @@
 
 From power-on to a usable Finder desktop, the Macintosh Classic's ROM runs the same fixed sequence whether it's about to boot from a floppy, a SCSI hard disk, or (a Classic-specific feature) its own built-in ROM disk. This page walks that sequence in the order the ROM executes it. For the hardware underpinning each step, see [[Architecture]]; for the hard disk case specifically, see [[SCSI Hard Disk]].
 
+The [[Quadra 650]]'s ROM follows the same shape — overlay, RAM test, boot-device scan, driver load, System — on very different hardware. The last section on this page covers what is different there.
+
 ## Power-On: The Boot Overlay
 
 At reset, the 68000 needs its initial stack pointer and program counter from address 0 — but address 0 is normally RAM, which powers up with undefined contents. Real Macintosh hardware solves this with a boot overlay: a latch that, while set, mirrors the ROM read-only across the low part of the address space (so the reset vectors are read from ROM instead of uninitialized RAM), while writes still reach the real RAM underneath.
@@ -54,6 +56,48 @@ Getting a mouse click or a keystroke to arrive safely *while the machine is stil
 - After the periodic idle wake used to keep the ROM's autopoll cycling (see [[Architecture]]), the ROM reads pending data without re-issuing a command, so gating the shift on a transaction being formally "open" stalled forever waiting for a command that was never coming.
 
 Both are described in full on the [[ADB]] page; they matter here because they are specifically what makes it safe to hand control to the mouse or keyboard *during* the boot sequence rather than only after it settles at the desktop.
+
+## The Quadra's boot, and where it differs
+
+The [[Quadra 650]] runs the same shape of sequence, but four steps behave
+differently enough to be worth naming.
+
+**Sizing.** The RAM test is long — a machine with 136 MB fitted spends about
+twelve seconds in it — and it depends on unpopulated space **bus-erroring**
+rather than reading back as zero. `MemTop` afterwards is the fastest single
+check of which addressing mode the machine came up in: in 24-bit mode it stops
+at 8 MB whatever is fitted, in 32-bit mode it reads the full amount.
+
+**Boot-device scan.** The ROM walks the SCSI bus, reads the partition map,
+verifies the driver partition's checksum, loads the driver, and calls its
+installer — exactly as on the Classic, and using the same hand-assembled driver
+described on [[SCSI Hard Disk]]. This is the step where the driver builds its own
+Device Control Entry and unit-table slot, and therefore the step where anything
+wrong with that slot surfaces immediately.
+
+**Timing rules for anything the machine injects.** Three, each learned from a
+failure:
+
+1. Claim the driver's Prime **the frame the boot scan installs it**. Later than
+   that and the System's own startup mount has already failed and written the
+   volume off.
+2. Mount within about a second. An application builds its disk list *at launch*,
+   so a volume mounted eight seconds in never appears however correct it is.
+3. Never inject a trap into a running application carelessly. Posting into the
+   installer cost it its window and hung it on a watch cursor — and the fact
+   that a boot with no hard disk stayed healthy is what identified it.
+
+Injection is gated on: not being inside our own driver hook, the File Manager's
+queue initialised and its busy flag clear, a **live volume-control-block queue**
+rather than a frame count, not being mid-interrupt, and the volume not already
+mounted.
+
+**Failure looks like this.** When the ROM gives up it drops the display to
+1bpp, draws its error code, masks interrupts to level 7, and plays the
+four-voice chime described on [[Apple Sound Chip]]. Seeing the CPU in that synth
+loop is not itself diagnostic — the startup chime uses the same code. The things
+that distinguish a dead machine are a frozen tick count, interrupts at level 7,
+and low memory still uninitialised.
 
 ---
 *Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

@@ -6,16 +6,28 @@
 - [[Clean-Room Methodology]]
 - [[Clean-Room Receipts]]
 
-**Hardware Reference**
-- [[CPU 68000]]
-- [[Memory Map and Overlay]]
+**Machines**
+- [[Quadra 650]]
+
+**Shared Hardware**
 - [[VIA 6522]]
 - [[RTC and PRAM]]
 - [[ADB]]
+- [[SCC Serial]]
+
+**Classic Hardware**
+- [[CPU 68000]]
+- [[Memory Map and Overlay]]
 - [[Disk IWM and Sony]]
 - [[Video]]
 - [[Sound]]
-- [[SCC Serial]]
+
+**Quadra Hardware**
+- [[CPU 68040]]
+- [[Video DAFB]]
+- [[SCSI 53C96]]
+- [[Floppy SWIM2]]
+- [[Apple Sound Chip]]
 
 **Deep Dives**
 - [[SCSI Hard Disk]]
