@@ -19,8 +19,11 @@ record of how it was brought up. The processor itself is on [[CPU Am29000]].
   PRAM leaves the machine in) and 32-bit. Both reach the same accelerated
   Finder desktop, pixel for pixel.
 - Live depth switching from the Monitors control panel (verified for 256
-  colors and Millions; the 4- and 16-color modes take the same path) and
-  restarting into the chosen depth.
+  colors and Millions; the 4- and 16-color modes take the same path).
+- **Restarting into a color depth is open.** The desktop comes back up in
+  the chosen depth, but on that boot the extension's startup icon has been
+  seen with a red X — the INIT reporting failure — so the accelerator may not
+  be the one drawing it. Under investigation; see the notes at the end.
 - Window dragging, menus, and redraw of exposed content, all rendered by the
   card. Verified against a software-QuickDraw rendering of the same windows
   (a Shift-boot with the card's software disabled draws exactly what the
@@ -201,11 +204,16 @@ order, and each step's evidence is in the ledger.
    recorder: not a park but a panic, a few hundred instructions after a
    delay-slot argument load missed the TLB. The channel-register restart made the two
    addressing modes end on the same desktop.
-8. **Color.** With the core right, the Monitors control panel simply worked:
-   256 colors, Millions, restart into either. The one thing that looked wrong
-   — the Control Panels window's lavender background and gray icon slots —
-   was checked against a software-QuickDraw rendering of the same window and
-   turned out to be System 7.1's own drawing.
+8. **Color.** With the core right, the Monitors control panel simply worked
+   live: 256 colors and Millions on the running desktop. The one thing that
+   looked wrong — the Control Panels window's lavender background and gray
+   icon slots — was checked against a software-QuickDraw rendering of the
+   same window and turned out to be System 7.1's own drawing. What is *not*
+   settled is a cold boot into a color depth: the desktop comes up in color,
+   but the extension's rocket has been seen drawn with a red X on that boot,
+   the INIT's own failure signal, and the color desktop of that boot has not
+   yet been proven to be the accelerator's rather than software QuickDraw's.
+   That is the next thing to run down.
 
 The lesson the whole campaign taught, twice, is the methodology page's:
 "the ROM appears to be sending garbage" means the model is wrong. The card

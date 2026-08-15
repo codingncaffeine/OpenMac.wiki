@@ -119,9 +119,12 @@ installed the *display* boots too:
    the region prune, and the activation that hands QuickDraw over. Its startup
    icon, the rocket, climbs the left edge of the screen while it does so.
 3. From then on every QuickDraw call the Finder makes is a command stream to
-   the card; the desktop that appears is drawn by the Am29000, and a depth
-   chosen in the Monitors control panel is remembered in the System file's
-   `scrn` resource and re-established by the card on the next boot.
+   the card; the desktop that appears is drawn by the Am29000. A depth chosen
+   in the Monitors control panel is remembered in the System file's `scrn`
+   resource and the display comes back up in it on the next boot — but on
+   that boot the extension's rocket has been seen with a red X (its failure
+   signal), so whether the accelerator activates at a color depth is still
+   open; see [[Display Card 8-24 GC]].
 
 A boot in which the rocket climbs but the "Welcome" box never gives way to a
 desktop was, for a long time, the 24-bit signature: the card's activation was
