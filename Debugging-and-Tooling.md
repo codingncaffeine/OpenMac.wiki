@@ -180,6 +180,8 @@ framebuffer hash and a machine-state hash from this tool.
 | `--input-at-frame N DX DY up\|down` / `--key-at-frame N CODE up\|down` | raw motion/button and ADB key events |
 | `--frame-timeline PREFIX FIRST LAST` | save every frame whose framebuffer hash changed (up to 256), plus a CSV of per-frame hashes — how the startup rocket and the Monitors control panel were watched |
 | `--load-state` / `--save-state` | checkpoint and resume, so a scripted click starts from a booted desktop in seconds |
+| `--watch-trap 0xA004 [--watch-trap 0xA005 ...]` | print every hit of the named A-line traps with the Device Manager parameter block at A0 (`ioRefNum`, `csCode`, `csParam`) — how the 8•24 GC INIT's `_Open`/`_Control`/`_Status` conversation with its driver was read; opcodes take a `0x` prefix |
+| `--checkpoint-at-pc HEX FILE` | save a checkpoint (and print D0–A7) the first time the 68030 reaches an address; arm it from a checkpoint taken after the moment of interest, since an address in RAM is reused by earlier code |
 | `--host-profile` | sample the tool's own instruction pointer (dbghelp symbols) and print the hottest functions — the speed work's instrument |
 
 ### A worked example

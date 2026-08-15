@@ -20,10 +20,13 @@ record of how it was brought up. The processor itself is on [[CPU Am29000]].
   Finder desktop, pixel for pixel.
 - Live depth switching from the Monitors control panel (verified for 256
   colors and Millions; the 4- and 16-color modes take the same path).
-- **Restarting into a color depth is open.** The desktop comes back up in
-  the chosen depth, but on that boot the extension's startup icon has been
-  seen with a red X — the INIT reporting failure — so the accelerator may not
-  be the one drawing it. Under investigation; see the notes at the end.
+- Booting into a color depth: a depth chosen in Monitors is remembered
+  across a restart and the accelerator installs and draws in it (256 colors
+  and Millions both verified — the rocket climbs, the card runs, and the
+  Millions desktop is pixel-identical to a software-QuickDraw rendering of
+  the same screen). The red-X rocket a Millions boot used to show was the
+  driver's own start-up memory test rejecting the emulated frame buffer; see
+  item 9 of the story below.
 - Window dragging, menus, and redraw of exposed content, all rendered by the
   card. Verified against a software-QuickDraw rendering of the same windows
   (a Shift-boot with the card's software disabled draws exactly what the
@@ -64,10 +67,15 @@ shared control window.
 **Depth and the RAMDAC.** The driver's depth request becomes one AC842
 pixel-bus control byte: `$80` = 1 bpp, `$88` = 2, `$90` = 4, `$98` = 8, `$9C` =
 24-bit direct. Indexed modes scan out through the CLUT (the ROM programs
-entries 0 and 1 for the 1-bit startup screen); direct mode packs the host's
-xRGB longwords into 3-byte RGB in VRAM (`$9C010000` stride 2560 as the guest
-sees it, `$00C000` stride 1920 as the display engine reads it), so the
-aperture drops the pad byte on the way in.
+entries 0 and 1 for the 1-bit startup screen); direct mode stores the host's
+xRGB longwords whole and the RAMDAC takes the low three bytes. VRAM is one
+linear two-megabyte store in every depth: the aperture is an identity map of
+it, the display base and stride are programmed in eight-byte units in every
+mode (`$2000` → `$010000`, `$140` → 2560 bytes for direct color, exactly the
+`rowBytes` QuickDraw publishes), and GC QuickDraw reaches a pixel through
+`$9C01xxxx` and through the Am29000's `$41000000` window interchangeably.
+The driver's start-up self test depends on this — see item 9 in the story
+below.
 
 **Absent memory.** Super-slot sockets with nothing behind them read open bus
 (`$FF`), and the expansion window carries the DRAM controller's bank/region
@@ -208,16 +216,41 @@ order, and each step's evidence is in the ledger.
    live: 256 colors and Millions on the running desktop. The one thing that
    looked wrong — the Control Panels window's lavender background and gray
    icon slots — was checked against a software-QuickDraw rendering of the
-   same window and turned out to be System 7.1's own drawing. What is *not*
-   settled is a cold boot into a color depth: the desktop comes up in color,
-   but the extension's rocket has been seen drawn with a red X on that boot,
-   the INIT's own failure signal, and the color desktop of that boot has not
-   yet been proven to be the accelerator's rather than software QuickDraw's.
-   That is the next thing to run down.
+   same window and turned out to be System 7.1's own drawing.
+9. **The red-X rocket.** A restart into Millions came back up in color, but
+   with the extension's rocket drawn behind a red circle-slash — the INIT's
+   failure mark — and the card's counters showed why the desktop still
+   looked right: the Am29000 had never been released, so System 7 was
+   drawing with software QuickDraw on a plain 24-bit frame buffer. A 256-color
+   restart, run alongside as a control, was fine. The failure was located by
+   reading Apple's software rather than guessing: the `8•24 GC` control panel
+   file was pulled off the disk and its INIT and `.GraphAccel` driver
+   disassembled. The INIT is a thin shell — open the driver, ask it whether
+   card 0 exists (`Control 99`), read the card's error code (`Status 21`) and
+   flags (`Status 5`), then `Control 13` to activate — and the driver's Open
+   routine, before anything else, runs a **hardware self test**: it writes
+   `~offset` at every 256 bytes through the first 128 KiB of super-slot
+   space (exactly 64 KiB must read back — the instruction SRAM), then walks
+   ones through all 32 bits of a longword at the bottom and at the very top of
+   the frame-buffer aperture, `$9C1FFFF0`, and records error **-10006, "A
+   hardware error has been detected on the card"** if any bit fails to come
+   back (its `STR#` lists every code: -10001 System 7 required, -10002 no
+   32-Bit QuickDraw, -10003 no display, -10004 under 3 MB, -10005 card not
+   installed, -10006 hardware error, -10008 DRAM expansion, -10012 68040,
+   -10021/-10022 resource and driver errors). Under our model the direct-color
+   aperture packed each xRGB longword into three physical bytes and the X
+   lane read back as zero, so on a boot where the card was already in 24-bit
+   mode when the driver probed, bits 24–31 never returned. Reading the
+   INIT's own copy of the code out of a checkpoint taken right after its
+   `Status 21` confirmed the value: `$FFFFD8EA`. VRAM is now the linear store
+   described above; the Millions boot's rocket climbs, the card runs, and
+   the accelerated 24-bit desktop differs from the software one by nothing
+   but the cursor.
 
-The lesson the whole campaign taught, twice, is the methodology page's:
-"the ROM appears to be sending garbage" means the model is wrong. The card
-software never misbehaved; both times it was the processor underneath it.
+The lesson the whole campaign taught, three times, is the methodology
+page's: "the ROM appears to be sending garbage" means the model is wrong.
+The card software never misbehaved; twice it was the processor underneath
+it, once the memory around it.
 
 ## What was checked, and how
 
@@ -225,11 +258,14 @@ Everything above was established headless with the IIfx trace tool (see
 [[Debugging and Tooling]]): a per-instruction flight recorder on the Am29000,
 a "first phantom access" trail (call trace plus registers at the first write
 past populated DRAM), writes-only address taps with instruction stamps, a
-VRAM-byte watch that names the routine writing a given pixel, and closed-loop
-mouse scripting that clicks the Monitors control panel and drags windows.
-Boots are deterministic, so every claim above is a hash: the 24-bit cold
-boot, the 32-bit boot and a boot from a disk that used to crash the card all
-end at framebuffer `D30FBE2BDFFBECC6`.
+VRAM-byte watch that names the routine writing a given pixel, a trap watch
+that prints the Device Manager parameter block of every `_Open`/`_Control`/
+`_Status` (which is how the INIT's conversation with its driver was read),
+and closed-loop mouse scripting that clicks the Monitors control panel and
+drags windows. Boots are deterministic, so every claim above is a hash: the
+24-bit cold boot, the 32-bit boot and a boot from a disk that used to crash
+the card all end at framebuffer `D30FBE2BDFFBECC6`; a restart into 256
+colors ends at `85A1201989C6D35D`.
 
 Provenance for the load-bearing facts on this page is in the
 [[Clean-Room Receipts]] ledger. The Am29000 interpreter itself is adapted from
