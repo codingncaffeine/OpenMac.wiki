@@ -92,6 +92,12 @@ edge. The card interrupts through slot `$9`.
   quarters of real time on the current host. Where the time goes (the card's
   interpreter, the 68030's memory path, per-instruction device ticks) is
   measured and being worked; the fixes so far are bit-exact.
+- Storage: the boot disk on SCSI ID 0 and a second seat on ID 1 (drive 5)
+  for a transfer disk, a second disk image or a host folder served as a
+  volume — the same seat the Classic and the Quadra have. Both disks carry
+  their own driver partition, so the ROM's startup scan loads both drivers;
+  a volume put on the second seat while the machine is running therefore
+  mounts on the next restart, and the front end keeps it across that restart.
 - Cycle accuracy is not claimed for the card (see [[CPU Am29000]]) or for the
   IOPs' 65C02 cores, which are stepped per instruction.
 
