@@ -99,5 +99,34 @@ loop is not itself diagnostic — the startup chime uses the same code. The thin
 that distinguish a dead machine are a frozen tick count, interrupts at level 7,
 and low memory still uninitialised.
 
+## The IIfx's boot, and the card's
+
+The [[Macintosh IIfx]] follows the Quadra's shape — a long destructive RAM
+test first (128 MB takes about 35 seconds of machine time), then the
+Toolbox — with the addressing mode read from PRAM byte `$8A` (`$00` = 24-bit,
+the state a fresh battery leaves you in; `$05` = 32-bit, what the Memory
+control panel writes). What is new is that with Apple's 8•24 GC software
+installed the *display* boots too:
+
+1. The declaration ROM's primary init sizes the card's expansion DRAM by
+   writing through the super-slot aperture and comparing locations 4 MB
+   apart, and brings the AC842 up at 1 bit per pixel with CLUT entries 0 and 1
+   programmed — this is the screen the "Welcome to Macintosh" box appears on.
+2. The 8•24 GC extension loads the card's kernel into its instruction SRAM and
+   GC QuickDraw into its DRAM, releases the [[CPU Am29000]], and runs the
+   initialization conversation described on [[Display Card 8-24 GC]] —
+   configuration, the 24-bit address map when the machine is in 24-bit mode,
+   the region prune, and the activation that hands QuickDraw over. Its startup
+   icon, the rocket, climbs the left edge of the screen while it does so.
+3. From then on every QuickDraw call the Finder makes is a command stream to
+   the card; the desktop that appears is drawn by the Am29000, and a depth
+   chosen in the Monitors control panel is remembered in the System file's
+   `scrn` resource and re-established by the card on the next boot.
+
+A boot in which the rocket climbs but the "Welcome" box never gives way to a
+desktop was, for a long time, the 24-bit signature: the card's activation was
+panicking and restarting every round (see [[CPU Am29000]]). Both addressing
+modes now end on the same desktop.
+
 ---
 *Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

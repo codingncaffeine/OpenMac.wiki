@@ -1,0 +1,229 @@
+# Display Card 8•24 GC
+
+The Macintosh Display Card 8•24 GC ("Dolphin", 1990) is Apple's accelerated
+NuBus video card: a 30 MHz AMD Am29000 RISC processor with its own memories,
+a display engine, and a NuBus master interface. With Apple's 8•24 GC software
+installed, System 7 hands QuickDraw itself to the card — GC QuickDraw runs on
+the Am29000, and the Macintosh only ships it commands. OpenMac models the card
+in the [[Macintosh IIfx]]'s slot `$9`, executing the user-supplied declaration
+ROM and Apple's card-side software unmodified on its own [[CPU Am29000]].
+
+The result: the IIfx desktop is drawn by the accelerator, from the "Welcome to
+Macintosh" rocket at startup through a live color Finder, in every depth the
+card supports. This page is the card's hardware and protocol reference and the
+record of how it was brought up. The processor itself is on [[CPU Am29000]].
+
+## What works
+
+- Cold boots in both of the IIfx's addressing modes: 24-bit (the state a fresh
+  PRAM leaves the machine in) and 32-bit. Both reach the same accelerated
+  Finder desktop, pixel for pixel.
+- Live depth switching from the Monitors control panel (verified for 256
+  colors and Millions; the 4- and 16-color modes take the same path) and
+  restarting into the chosen depth.
+- Window dragging, menus, and redraw of exposed content, all rendered by the
+  card. Verified against a software-QuickDraw rendering of the same windows
+  (a Shift-boot with the card's software disabled draws exactly what the
+  accelerator draws).
+- No unknown card accesses, no processor faults, and a live 1 kHz card
+  heartbeat across every scripted headless run.
+
+Not there yet: real-time speed. With the card busy the whole machine runs at
+roughly three quarters of real time on the current host; see the status notes
+on [[Macintosh IIfx]].
+
+## The hardware, as modeled
+
+Three physically distinct memories, one processor, one display engine, and a
+NuBus interface, wired the way the declaration ROM and the card software
+expect to find them.
+
+| Am29000 address | What is there |
+|---|---|
+| `$02000000`–`$0200FFFF` | 64 KiB instruction SRAM. The card's kernel lives here; the host loads it through super-slot space, and it is also where the reset entry (`$02003000`) sits |
+| `$42000000`–`$4200FFFF` | The same SRAM on the data side (bit 30 selects the data-space alias) |
+| `$4C000000`–`$4C1FFFFF` | 2 MiB base DRAM: kernel data, the vector table (`[$4C000000]`, fetched vectors), page-cache tables, and the host/card IPC block at `$8C00` |
+| `$4D000000`–`$4D7FFFFF` and `$9D000000`–`$9D7FFFFF` | 8 MiB expansion DRAM (the same SIMMs at two addresses; the `$9D` face is the card's own slot-9 super space looped back locally). GC QuickDraw's code, heap and register stack live here |
+| `$41000000`–`$411FFFFF` | 2 MiB VRAM, directly on the processor bus — the rasterizers write pixels here |
+| `$44000000`–`$440001FF` | MFB (memory/frame-buffer controller) registers: slot-ID sense lines, interrupt controls (`+$50`, `+$54`), the burst/cache-fill latch (`+$88`) |
+| `$46000000` | The DRAM controller's region-accessibility mask (see the protocol section) |
+| `$46C00000`–`$46C0000F` | The AC842 RAMDAC: CLUT address/data/control and the pixel-bus control byte |
+| `$00000400`–`$07FFFFFF` | Macintosh memory, mastered over NuBus (the low 1 KiB is the card's vector store) |
+| `$9C000000`+ | The card's own slot-9 super space: `$9C008C00` the IPC block, `$9C010000` the host-visible frame buffer aperture |
+| `$F9000000`+ | Standard slot space, and `$F0800000`+ the Macintosh ROM alias GC QuickDraw reads QuickDraw structures through |
+
+From the Macintosh side the card is slot `$9`: standard slot space
+`$F9xxxxxx` (with the four 24-bit tag bits ignored, as Apple's card design
+guide recommends) and super-slot space `$90000000`–`$9FFFFFFF`, whose
+`+$0C000000` region is the frame buffer aperture and whose low 64 KiB is the
+shared control window.
+
+**Depth and the RAMDAC.** The driver's depth request becomes one AC842
+pixel-bus control byte: `$80` = 1 bpp, `$88` = 2, `$90` = 4, `$98` = 8, `$9C` =
+24-bit direct. Indexed modes scan out through the CLUT (the ROM programs
+entries 0 and 1 for the 1-bit startup screen); direct mode packs the host's
+xRGB longwords into 3-byte RGB in VRAM (`$9C010000` stride 2560 as the guest
+sees it, `$00C000` stride 1920 as the display engine reads it), so the
+aperture drops the pad byte on the way in.
+
+**Absent memory.** Super-slot sockets with nothing behind them read open bus
+(`$FF`), and the expansion window carries the DRAM controller's bank/region
+mask; the card's kernel programs `[$46000000]` from its own copy and its Data
+Access Exception handler reads that register back as a status word. In
+practice no data access exception is ever expected: the handler's "swallow"
+path is gated on a flag nothing sets, so a fault there is fatal and restarts
+the kernel — which is exactly how one of the two core bugs below announced
+itself.
+
+## The software stack
+
+Apple's 8•24 GC software is a System extension plus the driver and control
+panel. At startup the driver:
+
+1. loads the card kernel into instruction SRAM and GC QuickDraw into
+   expansion DRAM through super-slot space, then releases the Am29000 at
+   `$02003000`;
+2. runs an **initialization conversation** through the IPC block at card DRAM
+   `$8C00` (`$9C008C00` to the host): a type-1 configuration record whose
+   argument's byte `$8C52` names the host's addressing mode (`$001` = 24-bit,
+   `$201` = 32-bit), then commands `$12`, `$16`, `$14`, and in 24-bit mode 82
+   `$13` records that upload the 24-bit → NuBus address map (start, target,
+   length triples: RAM at 0, ROM at `$800000` → `$40800000`, slot 9 at
+   `$900000` → `$F9000000`, …), then `$17` = **activate**, with the screen
+   base (`$9204 = $9C010000`) and the GDevice pointer (`$920C`);
+3. thereafter submits DrawMultiObject command streams (prologue ops `$6F $64
+   $6B $6E $6A $6C $69 $68 $71 $73`, draw ops such as `$0005`/`$0067`/`$0006`,
+   `$0008` = end) that the card's interpreter executes, with a Dekker-style
+   port-record list in expansion DRAM (`$9D7FCF40`/`$44`/`$48`) and a
+   ~1/frame heartbeat (semaphore selector `$08EE`) from the host's VBL task.
+
+Command `$14`'s argument (9 in both modes) is a **region prune**: the card's
+kernel service at `$02001260` clears that bit of its accessibility mask
+`[$4C00643C]` and reprograms `[$46000000] = mask << 16`. GC QuickDraw's
+port-record copier (`$9D7F4400`) tests the bit for the top nibble of every
+Macintosh address it is asked to import before copying, so the host tells the
+card which 256 MB regions it may master; the card never probes memory
+itself. Card-side commands dispatch through a table at `[$9D7FADE0 + code*4]`
+(`$14 → $9D7EF480`, `$17 → $9D7EF4C8`).
+
+The card's kernel is a small paged system: a 64-entry hardware TLB backed by
+a software page cache whose miss handlers (vectors 8–11) walk buckets at
+`$4C002818` and refill instruction pages into SRAM through the MFB burst
+latch; a register-stack spill/fill pair on vectors 40/41; a service dispatcher
+on vector 42 (`table $4C002500`, `code − $B6`) and an allocator on 45; and a
+1 kHz timer tick (`TMR = IE | $7530`, `TMC = 0`) that pets heartbeat counters
+and kicks the scheduler.
+
+## The two bugs that were the whole story
+
+Both were in the [[CPU Am29000]] core, both were settled by the AMD user's
+manuals, and both are covered by unit tests. See that page for the processor
+semantics; this is the card-level view.
+
+**1. Half-word loads.** GC QuickDraw's region-row merge (`$9D7BEA54`)
+walks a QuickDraw region's inversion points as signed half-words and
+terminates each row on the `$7FFF` sentinel. Its loads use the SB bit — on a
+DW-enabled Am29000 that means *sign-extend* — but the core returned the
+half-word broadcast into both halves of the register (`$7FFF7FFF`), so the
+sentinel test never matched, the merge copied forever, and its output pointer
+marched off the end of card memory into absent expansion banks. Every symptom
+of the previous campaign — "phantom" DRAM accesses, the data-access-exception
+storm, an inverse-color-table build that never completed, a desktop that was
+never drawn — was this one comparison. The census made it unambiguous: GC
+QuickDraw contains about 1300 half-word loads, 676 with SB set (signed shorts)
+and 623 without (unsigned), and its stores never set SB at all; it is compiled
+for the manual's semantics.
+
+**2. The 24-bit activation.** The card's `$17` handler copies the port record
+with `$9D7D2518 CALLI lr0,gr96 / $9D7D251C LOAD lr2,[lr7]` — the argument is
+loaded in the delay slot. In the 24-bit boot that load happens to miss the
+data TLB. The Am29000 reports a data TLB miss with PC1 = the *next*
+instruction and leaves the access described in its channel registers for the
+interrupt return to restart; the core left those registers stale, so the
+handler mapped the page and returned to the callee — which ran with the
+previous argument, 1. `$9D7F4400` then copied from address 1, the copy loop's
+LOADM took an unaligned-access trap on an odd address, and the kernel's
+fatal path (`$92`) restarted it. The host timed out waiting for the
+activation, restarted the handshake, and the machine sat at "Welcome to
+Macintosh" with the rocket forever. With the channel registers set, the
+24-bit boot lands on the same desktop as the 32-bit one.
+
+Two smaller findings landed with them: a `TMC` loaded with zero expires on
+the next cycle (the kernel arms its heartbeat that way, and a 2²⁴-cycle
+reading starved the tick), and the two-instruction refill after `IRET`
+executes with interrupts held off (the kernel's deferred tick otherwise
+pre-empts the refill forever).
+
+## How it was brought up
+
+For readers who want the story rather than the reference: the card went from
+"the ROM sees a slot" to "the accelerator draws the Finder" in roughly this
+order, and each step's evidence is in the ledger.
+
+1. **Presence.** The declaration ROM had to be served byte-perfect through
+   standard and super-slot space, its primary init had to find 8 MB of
+   expansion DRAM (its probe compares locations 4 MB apart) and a display, and
+   its 1-bit startup screen had to come up on the RAMDAC — the plain
+   "Welcome to Macintosh" without any acceleration.
+2. **A processor.** The Am29000 interpreter was adapted from MAME's core and
+   given Harvard callbacks so MFB could present the card's real memories.
+   The kernel's first surprises were the vector-fetch signal (a distinct bus
+   cycle that selects a small MFB vector store, not data SRAM), the burst
+   latch through which the kernel refills instruction pages into SRAM, and
+   the `$9D` face of expansion DRAM (the card's own super space looped back).
+3. **The protocol.** With the kernel alive, the host's initialization
+   conversation was mapped by watching the IPC block: configuration, `$12`,
+   the 82-record 24-bit address map, `$16`, `$14`, `$17`. The activation ran
+   deep — GDevice and PixMap imports byte-perfect, PQDAlloc's buffer with its
+   authentic 344-step back-off — and then nothing was drawn.
+4. **The importer.** The first accelerated pixels (a menu bar, 1924 VRAM
+   bytes) appeared once GC QuickDraw's rectangle importer could copy
+   half-words: it does `LOAD → EXHW → INHW → STORE`, and the core's byte
+   pointer had never been latched. That fix over-reached into a "broadcast"
+   load model that satisfied the importer and broke every direct consumer,
+   and a season of chasing "unknown data addresses" of the `$04040404` and
+   `$A183CFxx` shapes followed until loads and stores were split by lane.
+5. **A card fault.** With drawing partly alive, a depth switch — or a disk
+   whose System file remembered a color depth — killed the card: it called
+   through the `$80000000` "no callback registered" sentinel. The trail led
+   through the register-stack spill/fill machinery to a fill assert in a
+   return's delay slot that lost the same-cycle race against the branch
+   target's TLB miss; dispatch priority fixed it and, unexpectedly, unwedged
+   the 24-bit boot's "park" as well — the card was now running its work loop
+   in both modes, and every path converged on one loop that never ended.
+6. **The merge.** That loop was the region-row merge, and the first-phantom
+   -access instrument caught it writing past the end of DRAM. Its terminator
+   was a half-word compared against `$7FFF`; the AMD manuals said what an SB
+   load returns; the census of GC QuickDraw's own loads said the same; the
+   broadcast model went, the merge terminated, and the desktop drew — in
+   32-bit mode, from a clean disk and from the "poisoned" one alike.
+7. **24-bit.** The last failure was re-traced from scratch with the flight
+   recorder: not a park but a panic, a few hundred instructions after a
+   delay-slot argument load missed the TLB. The channel-register restart made the two
+   addressing modes end on the same desktop.
+8. **Color.** With the core right, the Monitors control panel simply worked:
+   256 colors, Millions, restart into either. The one thing that looked wrong
+   — the Control Panels window's lavender background and gray icon slots —
+   was checked against a software-QuickDraw rendering of the same window and
+   turned out to be System 7.1's own drawing.
+
+The lesson the whole campaign taught, twice, is the methodology page's:
+"the ROM appears to be sending garbage" means the model is wrong. The card
+software never misbehaved; both times it was the processor underneath it.
+
+## What was checked, and how
+
+Everything above was established headless with the IIfx trace tool (see
+[[Debugging and Tooling]]): a per-instruction flight recorder on the Am29000,
+a "first phantom access" trail (call trace plus registers at the first write
+past populated DRAM), writes-only address taps with instruction stamps, a
+VRAM-byte watch that names the routine writing a given pixel, and closed-loop
+mouse scripting that clicks the Monitors control panel and drags windows.
+Boots are deterministic, so every claim above is a hash: the 24-bit cold
+boot, the 32-bit boot and a boot from a disk that used to crash the card all
+end at framebuffer `D30FBE2BDFFBECC6`.
+
+Provenance for the load-bearing facts on this page is in the
+[[Clean-Room Receipts]] ledger. The Am29000 interpreter itself is adapted from
+MAME's BSD-licensed core — see the note on [[CPU Am29000]] and in
+[[Clean-Room Methodology]].

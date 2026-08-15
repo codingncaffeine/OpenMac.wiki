@@ -142,6 +142,61 @@ and no guesswork:
    identified the culprit as code this project had planted rather than anything
    Apple shipped.
 
+## The IIfx tool
+
+`openmac_trace030` drives the [[Macintosh IIfx]] and, through it, the second
+processor on the [[Display Card 8-24 GC]]. Its questions were different again:
+not "which 68k branch" but "which Am29000 instruction, on which card address,
+under which host command, and what did the *other* processor see?"
+
+```
+openmac_trace030 <IIfx.ROM> [frames] [disk.img] [ram-mb] [floppy.img|none] [out.ppm|no-frame]
+                 --native-storage --video-rom <8-24 GC declaration ROM> [--load-pram file [--pram-poke 8A:05]] [flags...]
+```
+
+Runs are deterministic, so a boot is a hash: every gate on the card page is a
+framebuffer hash and a machine-state hash from this tool.
+
+**Card instruments** (all report at the end of a run)
+
+| Flag | Effect |
+|---|---|
+| `--trace-gc-pc HEX [--trace-gc-pc-hits N]` | count hits on one card pc; the first 32 hits' instruction numbers are printed, so a later run can be aimed at instruction N exactly |
+| `--flight-gc START COUNT REG FILE` | per-instruction flight recorder from card instruction START: pc, gr1, rab/rfb and one watched physical register per line — a transfer trail (every non-sequential pc) reduced from it is how both card bugs were walked back |
+| `--snap-gc-pc PC:REG` | ring of a register's value each time PC executes (gr1/value/rfb/rab, with instruction stamps) |
+| `--tap-gc-addr-range LO:HI` / `--tap-gc-addr-writes LO:HI` / `--tap-gc-pc-range LO:HI` | ring of card data accesses touching an address window (or writes only, or issued from a pc window), each stamped with the instruction number — the writes-only tap is what showed the accessibility mask's single writer |
+| `--watch-gc-vram HEX` | who writes one physical VRAM byte: pc, value and the call trail for each write — the tool that named the routine painting a given pixel |
+| `--watch-gc-register HEX` / `--watch-gc-doorbell HEX` | writes to one physical Am29000 register; the card's bus-master writes to one Macintosh long |
+| `--profile-gc-range LO:HI` | execution histogram over a card pc window |
+| `--dump-gc-sram` / `--dump-gc-dram` / `--dump-gc-binary OFF SIZE FILE` | dump card memories to files (the raw material for the disassembler) |
+| always | first-phantom-access trail (call trace and registers at the first write past populated DRAM), call-trace and timer-write rings, TLB and window dumps, unknown-access census, and a per-instruction "recent instructions" ring |
+
+**Driving the desktop**
+
+| Flag | Effect |
+|---|---|
+| `--mouse-goto-at-frame N X Y` | from frame N, nudge the pointer a few pixels per frame until the guest's own `Mouse` low-memory global reads (X, Y) — closed loop, because System 7's acceleration makes relative moves land anywhere |
+| `--mouse-drag-to-at-frame N X Y` | the same with the button held: a drag |
+| `--input-at-frame N DX DY up\|down` / `--key-at-frame N CODE up\|down` | raw motion/button and ADB key events |
+| `--frame-timeline PREFIX FIRST LAST` | save every frame whose framebuffer hash changed (up to 256), plus a CSV of per-frame hashes — how the startup rocket and the Monitors control panel were watched |
+| `--load-state` / `--save-state` | checkpoint and resume, so a scripted click starts from a booted desktop in seconds |
+| `--host-profile` | sample the tool's own instruction pointer (dbghelp symbols) and print the hottest functions — the speed work's instrument |
+
+### A worked example
+
+The 24-bit boot's failure took three of these:
+
+1. `--trace-gc-pc` on the card's activate handler gave the instruction number
+   of the first activation.
+2. `--flight-gc` from that instruction, reduced to its transfer trail, showed
+   the activation running ten thousand instructions and then jumping through
+   the Unaligned Access vector into the kernel's fatal restart — not a park, a
+   panic.
+3. `--snap-gc-pc` on the copy routine's source register showed the address it
+   was asked to copy from: **1**, every round — the value a delay-slot argument
+   load had failed to overwrite because its TLB miss was never restarted. That
+   is a processor-core fact, and the fix is on [[CPU Am29000]].
+
 ## Instruments that lie
 
 A wrong instrument is worse than none, because it is believed. Four traps found

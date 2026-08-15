@@ -7,6 +7,7 @@
 - [[Clean-Room Receipts]]
 
 **Machines**
+- [[Macintosh IIfx]]
 - [[Quadra 650]]
 
 **Shared Hardware**
@@ -21,6 +22,10 @@
 - [[Disk IWM and Sony]]
 - [[Video]]
 - [[Sound]]
+
+**IIfx Hardware**
+- [[Display Card 8-24 GC]]
+- [[CPU Am29000]]
 
 **Quadra Hardware**
 - [[CPU 68040]]

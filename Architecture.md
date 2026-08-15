@@ -1,17 +1,22 @@
 # Architecture
 
-OpenMac's core is a single dependency-free C++20 static library holding **two
+OpenMac's core is a single dependency-free C++20 static library holding **three
 machines**. Each is a CPU interpreter driving a set of peer devices, all owned
 directly by a machine object and wired the way that logic board wires them:
 
 - `Machine` — a **Macintosh Classic**: a [[CPU 68000]] with a VIA, the
   real-time clock, ADB, and an NCR 5380 SCSI controller.
+- `IifxMachine` — a **[[Macintosh IIfx]]**: a 68030/68882 behind the FMC memory
+  controller and the OSS interrupt controller, two I/O Processors running Apple's
+  firmware, an NCR 5380 with its DMA channel, the ASC, and in slot `$9` the
+  [[Display Card 8-24 GC]] — a second processor, the [[CPU Am29000]], drawing the
+  desktop.
 - `QuadraMachine` — a **[[Quadra 650]]**: a [[CPU 68040]] with two VIAs, DAFB
   video, a 53C96, a SWIM2, a Z8530 and the EASC sound chip.
 
 They share the file-system and disk-image layers, the front end, and exactly two
 chip models — the VIA 6522 and the 343-0042 clock/PRAM part, which really are
-the same silicon in both machines.
+the same silicon in all three machines.
 
 This page is a short index. Each hardware unit has its own page with the actual
 clean-room receipts — register maps, base addresses, bit layouts, ROM addresses,
@@ -35,6 +40,14 @@ and the specific reverse-engineered behaviors behind them.
 | [[Disk IWM and Sony]] | The high-level `.Sony` driver interception that replaces IWM bit-level emulation, the minimal IWM sense-line model underneath it, and why it supports larger-than-original floppy images. |
 | [[Video]] | The 512×342 1bpp framebuffer, the main/alternate buffer toggle, and VBL timing. |
 | [[Sound]] | The per-scanline PWM sample readout and why the startup chime is the ROM's own generated waveform. |
+
+## Macintosh IIfx
+
+| Unit | Covers |
+|---|---|
+| [[Macintosh IIfx]] | The machine itself: FMC and OSS, the two I/O Processors, the I/O window's sub-decodes, legal RAM layouts, the frame loop, and what is and is not cycle-accurate. |
+| [[Display Card 8-24 GC]] | The accelerated video card: its three memories and address map, the AC842 RAMDAC and depth modes, Apple's card software and the host↔card protocol, the two processor-core bugs that stood between the card and a desktop, and the headless gates that prove it draws. |
+| [[CPU Am29000]] | The card's processor: where the interpreter came from, and the manual-backed semantics that had to be right — data-width loads and stores, channel-register restarts, dispatch priority, the timer, and the interrupt return. |
 
 ## Quadra 650
 
@@ -72,6 +85,18 @@ the CPU's own cycle count as it runs.
 - **Per frame** — one [[ADB]] idle-wake nudge keeps the ROM's autopoll cycling,
   and, once the System is up, a guarded mount pump attaches a pending
   [[SCSI Hard Disk]] volume.
+
+### IIfx
+
+`IifxMachine::runFrame` advances the same 60.15 Hz frame — 665,004 cycles at
+40 MHz — one 68030 instruction at a time, and after each instruction advances
+every device by that instruction's cycle count: the SCSI DMA channel, the
+video card (whose [[CPU Am29000]] runs its instruction slots at an exact 3:4
+ratio to the 68030, so the card sees 30 MHz), the VIA at 783.36 kHz, the SWIM
+and floppy, both I/O Processors' 65C02 firmware, the SCC, and the ASC sample
+clock; then the OSS recomputes the interrupt level. The 60 Hz OSS clock and
+the RTC second are accumulators on the same cycle count. Details on
+[[Macintosh IIfx]].
 
 ### Quadra
 
