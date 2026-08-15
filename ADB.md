@@ -25,6 +25,17 @@ Two devices hang off the bus: a keyboard at address 2 and a mouse at address 3 (
 | 2 | Modifier/LED register — one bit per modifier, **0 means the key is down** (Command/Option/Shift/Control/CapsLock) |
 | 3 | `0x62 0x02` — exceptional-event + SRQ + address 2 + handler ID 2 (extended keyboard) |
 
+The key codes on the bus are the keyboard's **raw** codes, not the virtual key
+codes applications see; the System's `KMAP` resource for the handler ID does
+that translation. The two differ where it matters: Control is raw `$36`
+(virtual `$3B`) and the arrows are raw `$3B`–`$3E` (virtual `$7B`–`$7E`).
+On the Extended keyboard raw `$7B`/`$7D`/`$7E` are the *right-hand*
+Shift/Option/Control, so a front end that put the virtual arrow codes on the
+bus was pressing modifiers — arrows behaved as Shift, Ctrl behaved as Left
+arrow — on all three machines, since they share the keyboard model. Verified
+headless: raw `$3E`/`$3C` move the Finder's icon selection, `$7E`/`$7C` do
+nothing visible.
+
 **Mouse**
 
 | Register | Contents |
