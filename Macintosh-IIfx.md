@@ -15,6 +15,9 @@ Finder from floppy or SCSI in every legal RAM layout, and — with Apple's 8•2
 GC software installed — to the card's accelerated desktop in 1-bit through
 24-bit color, in both 24-bit and 32-bit addressing.
 
+To set that up — which card ROM, which software, and where each one goes —
+see [Setting it up: getting the rocket](Display-Card-8-24-GC#setting-it-up-getting-the-rocket).
+
 ## What the machine is made of
 
 | Part | Model | Page |

@@ -13,6 +13,93 @@ Macintosh" rocket at startup through a live color Finder, in every depth the
 card supports. This page is the card's hardware and protocol reference and the
 record of how it was brought up. The processor itself is on [[CPU Am29000]].
 
+## Setting it up: getting the rocket
+
+The accelerator needs two things that OpenMac does not ship, and each has
+exactly one place to go.
+
+| What | Which one | Where it goes |
+|---|---|---|
+| The card's declaration ROM | Apple part **341-0266**, version 1.1 — a 64 KiB dump, usually named `341-0266_1.1.BIN`. This is the one the rocket was verified with | On the host. Choose it with **Machine ▸ 8•24 GC Card ROM…** while the IIfx is the selected model; OpenMac remembers it |
+| Apple's 8•24 GC software | Version **7.0.1**, the one for System 7: a single control panel file named **`8•24 GC`** (type `cdev`, creator `gc70`, about 460 KB). On Apple's software disk it is inside the folder `8•24 GC SW 7.0.1 (for System 7)` | Inside the Mac, on the startup disk: **System Folder ▸ Control Panels ▸ `8•24 GC`** |
+
+That one control panel file is the whole of the software: the startup
+extension that draws the rocket, the `.GraphAccel` driver, and the GC
+QuickDraw code that gets loaded into the card. Nothing else has to be
+installed.
+
+The Mac side needs the IIfx ROM, a startup disk with **System 7.0 through
+7.1**, and at least 3 MB of RAM (every IIfx RAM size OpenMac offers is
+enough). Apple's read-me says not to use this version under System 6, and
+that it is not fully compatible with System 7.5. The same disk carries a
+version 1.1 control panel for System 6; that one is untested here.
+
+### Steps
+
+1. **Machine ▸ Model ▸ Macintosh IIfx**, and load the IIfx ROM with
+   **File ▸ Open ROM…**.
+2. **Machine ▸ 8•24 GC Card ROM…** and choose the 341-0266 file. The IIfx
+   restarts with the real card in slot `$9`. At this point the Mac already
+   works — it draws with ordinary software QuickDraw on the card's frame
+   buffer — but nothing is accelerated and there is no rocket.
+3. Attach the System 7 startup disk (**File ▸ Attach Hard Disk…**) and let it
+   start up to the Finder.
+4. Bring Apple's software disk into the Mac. A disk image of it dropped on
+   the OpenMac window mounts read-only beside the startup disk, on the second
+   SCSI seat (OpenMac offers a restart if the Mac was started without that
+   seat). A MacBinary (`.bin`) copy of the control panel or of the
+   self-extracting archive can go in through the drop box instead.
+5. In the Finder, drag the **8•24 GC** icon onto the **System Folder** icon of
+   the startup disk. System 7 says control panels belong in the Control Panels
+   folder and offers to put it there; click OK.
+6. Choose **Special ▸ Restart**.
+
+During the next startup the 8•24 GC icon appears with the other extensions
+at the bottom left and its rocket lifts off and climbs the left edge of the
+screen. That is the card's Am29000 being released to run GC QuickDraw; from
+there on the desktop is drawn by the accelerator.
+
+Apple's read-me, which ships on the software disk, describes the same thing:
+
+> **HOW TO INSTALL THE 8•24 GC SOFTWARE**
+>
+> 1. Insert the 8•24 GC disk into your computer's floppy disk drive.
+> 2. Drag the 8•24 GC icon to the system folder on your startup disk. System 7
+>    will install this in the Control Panels folder for you.
+> 3. You will need to restart your Macintosh for the software to be fully
+>    installed.
+>
+> **AFTER YOU INSTALL**
+>
+> Restart your computer. A rocket will appear and travel up your screen. This
+> indicates that the software has been installed correctly and acceleration
+> is enabled.
+>
+> If the rocket does not travel up your screen and instead appears with a red
+> circled line through it, there has been a problem installing the software.
+
+### If the rocket is crossed out, or never shows
+
+- **The file is not in the Control Panels folder.** Loose in the System
+  Folder, the startup extension still runs and draws its
+  icon, but its driver cannot be opened (`OpenDriver(".GraphAccel")` fails
+  with -21) and the rocket comes up behind the red circle-slash.
+- **The file has been renamed.** System 7 finds it by name. The name is
+  exactly `8•24 GC`: digit 8, a bullet (Option-8 on a Mac keyboard, MacRoman
+  `$A5`), `24`, a space, `GC`. A hyphen or a period in place of the bullet —
+  which is what a trip through another file system often leaves behind — is
+  enough to cross the rocket out.
+- **No card ROM is chosen.** Without one the IIfx runs OpenMac's plain
+  frame-buffer card, and the control panel has no card to drive.
+- **The wrong System.** The 7.0.1 software refuses System 6, and extensions
+  are skipped altogether when the Mac starts with Shift held down.
+- **No icon at all** means the control panel never loaded: check that it is
+  on the disk the Mac actually started from.
+
+Apple's read-me adds that acceleration can be turned off and on from the
+control panel itself (Apple menu ▸ Control Panels ▸ 8•24 GC), and that the
+change takes effect immediately, without a restart.
+
 ## What works
 
 - Cold boots in both of the IIfx's addressing modes: 24-bit (the state a fresh
