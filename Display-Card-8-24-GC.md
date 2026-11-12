@@ -60,38 +60,51 @@ The software disk also carries a second folder, *8•24 GC SW 1.1 (for System
 
 ### Steps
 
-1. **Machine ▸ Model ▸ Macintosh IIfx**, then **File ▸ Open ROM…** and choose
-   the IIfx ROM.
-2. **Machine ▸ 8•24 GC Card ROM…** and choose **`341-0266_1.1.BIN`**. The IIfx
-   restarts with the real card in slot `$9`. The Mac works from here on, but
-   nothing is accelerated yet and there is no rocket.
-3. **File ▸ Attach Hard Disk…**, choose your System 7 startup disk image
-   (`.img`, `.dsk` or `.hda`), and let the Mac start up to the Finder.
-4. Drag **`Apple 8•24 GC Software.hda`** from your file manager onto the
-   OpenMac window. OpenMac puts it on the second SCSI seat, read-only, and
-   asks to restart the Mac so the disk appears; say yes. (If a host folder or
-   the drop box is using that seat, OpenMac asks to close it first.) After the
-   restart there is a second disk on the Mac's desktop, under the startup
-   disk, named *Apple 8•24 GC Software*.
-5. In the Mac: double-click the *Apple 8•24 GC Software* disk, then
-   double-click the folder ***8•24 GC SW 7.0.1 (for System 7)***. Inside is
-   one icon, ***8•24 GC***.
-6. Double-click your startup disk so its window shows the *System Folder*.
-7. Drag the ***8•24 GC*** icon onto the closed ***System Folder*** icon. The
-   Finder says control panels need to be stored in the Control Panels folder
-   and asks whether to put it there. Click **OK**.
-8. Choose **Special ▸ Restart** in the Mac.
+1. **The IIfx ROM (`.ROM`).** Choose **Machine ▸ Model ▸ Macintosh IIfx**,
+   then **File ▸ Open ROM…** and pick the IIfx `.ROM` file. *Where it goes:*
+   nowhere — it stays where it is on your computer and OpenMac remembers the
+   path.
+2. **The card ROM (`341-0266_1.1.BIN`).** Choose **Machine ▸ 8•24 GC Card
+   ROM…** and pick `341-0266_1.1.BIN`. *Where it goes:* nowhere — it also
+   stays on your computer; do not copy it into the Mac. The IIfx restarts with
+   the real card in slot `$9`. The Mac works from here on, but nothing is
+   accelerated yet and there is no rocket.
+3. **The startup disk (`.img`, `.dsk` or `.hda`).** Choose **File ▸ Attach
+   Hard Disk…**, pick your System 7 hard disk image, and let the Mac start up
+   to the Finder. *Where it goes:* it stays on your computer; the Mac sees it
+   as its hard disk.
+4. **The software disk (`Apple 8•24 GC Software.hda`).** Drag
+   `Apple 8•24 GC Software.hda` from your file manager and drop it on the
+   OpenMac window. OpenMac asks to restart the Mac so the disk appears; say
+   yes. (If a host folder or the drop box is open, OpenMac asks to close it
+   first — say yes to that too.) *Where it goes:* the `.hda` file stays on
+   your computer; after the restart the Mac's desktop shows a second disk,
+   under the startup disk, named *Apple 8•24 GC Software*.
+5. **Find the control panel (`8•24 GC`, no extension).** In the Mac,
+   double-click the *Apple 8•24 GC Software* disk, then double-click the
+   folder ***8•24 GC SW 7.0.1 (for System 7)***. Inside is one icon,
+   ***8•24 GC***. That icon is the file to install.
+6. **Show the System Folder.** Double-click your startup disk (the top disk
+   icon on the Mac's desktop) so its window shows the *System Folder*.
+7. **Install the control panel.** Drag the ***8•24 GC*** icon and drop it on
+   the closed ***System Folder*** icon. The Finder says control panels need to
+   be stored in the Control Panels folder and asks whether to put it there;
+   click **OK**. *Where it goes:* on the startup disk, at
+   **System Folder ▸ Control Panels ▸ 8•24 GC**. That is the only file that
+   ends up inside the Mac.
+8. **Restart the Mac.** Choose **Special ▸ Restart** in the Mac's menu bar.
 
 During that startup the 8•24 GC icon appears at the bottom left of the screen
 and its rocket lifts off and climbs the left edge. That is the card's Am29000
 being released to run GC QuickDraw; from there on the desktop is drawn by the
 accelerator.
 
-If you have the software as **`Apple_8-24_GC_Software.sea_.bin`** instead (a
-MacBinary self-extracting archive, 747,264 bytes), turn on **File ▸ Drop Box ▸
-Keep Drop Box on the Desktop**, drop the `.bin` on the OpenMac window, and
-double-click the archive inside the Mac to unpack the same two folders. Then
-carry on from step 6.
+**If your copy of the software is `Apple_8-24_GC_Software.sea_.bin`** instead
+of the `.hda`: in place of step 4, turn on **File ▸ Drop Box ▸ Keep Drop Box
+on the Desktop** and drop the `.sea_.bin` file on the OpenMac window. It
+appears inside the Mac, in the drop box disk, as a self-extracting archive;
+double-click it there to unpack the same two folders, then carry on from
+step 5 with the unpacked ***8•24 GC SW 7.0.1 (for System 7)*** folder.
 
 Apple's read-me, which ships on the software disk, describes the install the
 same way:
