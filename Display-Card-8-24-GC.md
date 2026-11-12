@@ -15,51 +15,69 @@ record of how it was brought up. The processor itself is on [[CPU Am29000]].
 
 ## Setting it up: getting the rocket
 
-The accelerator needs two things that OpenMac does not ship, and each has
-exactly one place to go.
+Three files are involved. Two stay on your computer; only the third goes
+inside the Mac.
 
-| What | Which one | Where it goes |
+| File | What it is | Where it goes |
 |---|---|---|
-| The card's declaration ROM | Apple part **341-0266**, version 1.1 — a 64 KiB dump, usually named `341-0266_1.1.BIN`. This is the one the rocket was verified with | On the host. Choose it with **Machine ▸ 8•24 GC Card ROM…** while the IIfx is the selected model; OpenMac remembers it |
-| Apple's 8•24 GC software | Version **7.0.1**, the one for System 7: a single control panel file named **`8•24 GC`** (type `cdev`, creator `gc70`, about 460 KB). On Apple's software disk it is inside the folder `8•24 GC SW 7.0.1 (for System 7)` | Inside the Mac, on the startup disk: **System Folder ▸ Control Panels ▸ `8•24 GC`** |
+| **`341-0266_1.1.BIN`** (65,536 bytes) | The card's ROM chip: Apple part 341-0266, version 1.1 | **On your computer only.** Choose it in OpenMac with **Machine ▸ 8•24 GC Card ROM…**. It is never copied into the Mac |
+| **`Apple 8•24 GC Software.hda`** (1 MB) | A disk image of Apple's 8•24 GC software disk. Inside the Mac it shows up as a disk named *Apple 8•24 GC Software* | **On your computer only.** Drag the `.hda` file onto the OpenMac window to put the disk on the Mac's desktop |
+| **`8•24 GC`** (no extension, about 460 KB) | The control panel. It is a Macintosh file that lives on the software disk above, in the folder *8•24 GC SW 7.0.1 (for System 7)* | **Inside the Mac**, on the startup disk: *System Folder ▸ Control Panels ▸ 8•24 GC* |
 
-That one control panel file is the whole of the software: the startup
+> **The `.BIN` file does not go in the System Folder.** It is the card's
+> hardware, not software for the Mac, and the Mac ignores it there. The rocket
+> comes from the `8•24 GC` control panel. With the card ROM chosen but no
+> control panel installed, the Mac starts normally with **no rocket at all** —
+> not even the crossed-out one.
+
+The one control panel file is the whole of the software: the startup
 extension that draws the rocket, the `.GraphAccel` driver, and the GC
 QuickDraw code that gets loaded into the card. Nothing else has to be
 installed.
 
-The Mac side needs the IIfx ROM, a startup disk with **System 7.0 through
-7.1**, and at least 3 MB of RAM (every IIfx RAM size OpenMac offers is
-enough). Apple's read-me says not to use this version under System 6, and
-that it is not fully compatible with System 7.5. The same disk carries a
-version 1.1 control panel for System 6; that one is untested here.
+Also needed: the IIfx ROM (`4147DD77`) and a startup hard disk with **System
+7.0, 7.0.1 or 7.1** on it. Apple's read-me says this version must not be used
+under System 6 and is not fully compatible with System 7.5. The software disk
+also carries a second folder, *8•24 GC SW 1.1 (for System 6)*; that one is
+untested in OpenMac.
 
 ### Steps
 
-1. **Machine ▸ Model ▸ Macintosh IIfx**, and load the IIfx ROM with
-   **File ▸ Open ROM…**.
-2. **Machine ▸ 8•24 GC Card ROM…** and choose the 341-0266 file. The IIfx
-   restarts with the real card in slot `$9`. At this point the Mac already
-   works — it draws with ordinary software QuickDraw on the card's frame
-   buffer — but nothing is accelerated and there is no rocket.
-3. Attach the System 7 startup disk (**File ▸ Attach Hard Disk…**) and let it
-   start up to the Finder.
-4. Bring Apple's software disk into the Mac. A disk image of it dropped on
-   the OpenMac window mounts read-only beside the startup disk, on the second
-   SCSI seat (OpenMac offers a restart if the Mac was started without that
-   seat). A MacBinary (`.bin`) copy of the control panel or of the
-   self-extracting archive can go in through the drop box instead.
-5. In the Finder, drag the **8•24 GC** icon onto the **System Folder** icon of
-   the startup disk. System 7 says control panels belong in the Control Panels
-   folder and offers to put it there; click OK.
-6. Choose **Special ▸ Restart**.
+1. **Machine ▸ Model ▸ Macintosh IIfx**, then **File ▸ Open ROM…** and choose
+   the IIfx ROM.
+2. **Machine ▸ 8•24 GC Card ROM…** and choose **`341-0266_1.1.BIN`**. The IIfx
+   restarts with the real card in slot `$9`. The Mac works from here on, but
+   nothing is accelerated yet and there is no rocket.
+3. **File ▸ Attach Hard Disk…**, choose your System 7 startup disk image
+   (`.img`, `.dsk` or `.hda`), and let the Mac start up to the Finder.
+4. Drag **`Apple 8•24 GC Software.hda`** from your file manager onto the
+   OpenMac window. OpenMac puts it on the second SCSI seat, read-only, and
+   asks to restart the Mac so the disk appears; say yes. (If a host folder or
+   the drop box is using that seat, OpenMac asks to close it first.) After the
+   restart there is a second disk on the Mac's desktop, under the startup
+   disk, named *Apple 8•24 GC Software*.
+5. In the Mac: double-click the *Apple 8•24 GC Software* disk, then
+   double-click the folder ***8•24 GC SW 7.0.1 (for System 7)***. Inside is
+   one icon, ***8•24 GC***.
+6. Double-click your startup disk so its window shows the *System Folder*.
+7. Drag the ***8•24 GC*** icon onto the closed ***System Folder*** icon. The
+   Finder says control panels need to be stored in the Control Panels folder
+   and asks whether to put it there. Click **OK**.
+8. Choose **Special ▸ Restart** in the Mac.
 
-During the next startup the 8•24 GC icon appears with the other extensions
-at the bottom left and its rocket lifts off and climbs the left edge of the
-screen. That is the card's Am29000 being released to run GC QuickDraw; from
-there on the desktop is drawn by the accelerator.
+During that startup the 8•24 GC icon appears at the bottom left of the screen
+and its rocket lifts off and climbs the left edge. That is the card's Am29000
+being released to run GC QuickDraw; from there on the desktop is drawn by the
+accelerator.
 
-Apple's read-me, which ships on the software disk, describes the same thing:
+If you have the software as **`Apple_8-24_GC_Software.sea_.bin`** instead (a
+MacBinary self-extracting archive, 747,264 bytes), turn on **File ▸ Drop Box ▸
+Keep Drop Box on the Desktop**, drop the `.bin` on the OpenMac window, and
+double-click the archive inside the Mac to unpack the same two folders. Then
+carry on from step 6.
+
+Apple's read-me, which ships on the software disk, describes the install the
+same way:
 
 > **HOW TO INSTALL THE 8•24 GC SOFTWARE**
 >
@@ -78,23 +96,26 @@ Apple's read-me, which ships on the software disk, describes the same thing:
 > If the rocket does not travel up your screen and instead appears with a red
 > circled line through it, there has been a problem installing the software.
 
-### If the rocket is crossed out, or never shows
+### If there is no rocket, or it is crossed out
 
-- **The file is not in the Control Panels folder.** Loose in the System
-  Folder, the startup extension still runs and draws its
+- **No rocket and no icon at all.** The `8•24 GC` control panel is not on the
+  disk the Mac started from. Copying `341-0266_1.1.BIN` into the System Folder
+  does nothing; see the table above.
+- **Crossed out: the control panel is not in the Control Panels folder.**
+  Loose in the System Folder, the startup extension still runs and draws its
   icon, but its driver cannot be opened (`OpenDriver(".GraphAccel")` fails
-  with -21) and the rocket comes up behind the red circle-slash.
-- **The file has been renamed.** System 7 finds it by name. The name is
-  exactly `8•24 GC`: digit 8, a bullet (Option-8 on a Mac keyboard, MacRoman
-  `$A5`), `24`, a space, `GC`. A hyphen or a period in place of the bullet —
-  which is what a trip through another file system often leaves behind — is
-  enough to cross the rocket out.
-- **No card ROM is chosen.** Without one the IIfx runs OpenMac's plain
-  frame-buffer card, and the control panel has no card to drive.
+  with -21) and the rocket comes up behind the red circle-slash. Move the
+  file into *System Folder ▸ Control Panels* and restart.
+- **Crossed out: the control panel has been renamed.** System 7 finds it by
+  name. The name is exactly `8•24 GC`: digit 8, a bullet (Option-8 on a Mac
+  keyboard, MacRoman `$A5`), `24`, a space, `GC`. A hyphen or a period in
+  place of the bullet — which is what a trip through another file system
+  often leaves behind — is enough to cross the rocket out.
+- **No card ROM is chosen.** Without `341-0266_1.1.BIN` under Machine ▸ 8•24 GC
+  Card ROM… the IIfx runs OpenMac's plain frame-buffer card, and the control
+  panel has no card to drive.
 - **The wrong System.** The 7.0.1 software refuses System 6, and extensions
   are skipped altogether when the Mac starts with Shift held down.
-- **No icon at all** means the control panel never loaded: check that it is
-  on the disk the Mac actually started from.
 
 Apple's read-me adds that acceleration can be turned off and on from the
 control panel itself (Apple menu ▸ Control Panels ▸ 8•24 GC), and that the
