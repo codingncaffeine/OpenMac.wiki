@@ -42,7 +42,7 @@ software disk goes into the Mac.
 |---|---|---|
 | **`341-0266_1.1.BIN`** (65,536 bytes) | The card's ROM chip: Apple part 341-0266, version 1.1 | **On your computer only.** Choose it in OpenMac with **Machine ▸ 8•24 GC Card ROM…**. It is never copied into the Mac |
 | **`Apple 8•24 GC Software.hda`** (1 MB) | A disk image of Apple's 8•24 GC software disk. Inside the Mac it shows up as a disk named *Apple 8•24 GC Software* | **On your computer only.** Drag the `.hda` file onto the OpenMac window to put the disk on the Mac's desktop |
-| **`8•24 GC`** (no extension, about 460 KB) | The control panel. It is a Macintosh file that lives on the software disk above, in the folder *8•24 GC SW 7.0.1 (for System 7)* | **Inside the Mac**, on the startup disk: *System Folder ▸ Control Panels ▸ 8•24 GC* |
+| **`8•24 GC`** (no extension, about 460 KB) | The control panel. It is a Macintosh file that lives on the software disk above, in the folder *8•24 GC SW 7.0.1 (for System 7)* | **Inside the Mac**, on the startup disk, in the **Control Panels** folder that is inside the System Folder: *System Folder ▸ Control Panels ▸ 8•24 GC* |
 
 > **The `.BIN` file does not go in the System Folder.** It is the card's
 > hardware, not software for the Mac, and the Mac ignores it there. The rocket
@@ -80,12 +80,19 @@ Start with OpenMac running the IIfx, at the Finder.
    ***8•24 GC***. That icon is the file to install.
 4. **Show the System Folder.** Double-click your startup disk (the top disk
    icon on the Mac's desktop) so its window shows the *System Folder*.
-5. **Install the control panel.** Drag the ***8•24 GC*** icon and drop it on
-   the closed ***System Folder*** icon. The Finder says control panels need to
-   be stored in the Control Panels folder and asks whether to put it there;
-   click **OK**. *Where it goes:* on the startup disk, at
-   **System Folder ▸ Control Panels ▸ 8•24 GC**. That is the only file that
-   ends up inside the Mac.
+5. **Install the control panel.** The file has to end up in the **Control
+   Panels** folder, which is a folder *inside* the System Folder. Either way
+   of getting it there works:
+   - open the *System Folder*, then drag the ***8•24 GC*** icon onto the
+     ***Control Panels*** folder inside it; or
+   - drag the ***8•24 GC*** icon onto the closed ***System Folder*** icon.
+     The Finder says control panels need to be stored in the Control Panels
+     folder and asks whether to put it there; click **OK**, and the Finder
+     moves it into Control Panels for you.
+
+   *Where it ends up:* **startup disk ▸ System Folder ▸ Control Panels ▸
+   8•24 GC**. Not loose in the System Folder itself — there the rocket comes
+   up crossed out. This is the only file that goes inside the Mac.
 6. **Restart the Mac.** Choose **Special ▸ Restart** in the Mac's menu bar.
 
 During that startup the 8•24 GC icon appears at the bottom left of the screen
