@@ -15,7 +15,27 @@ record of how it was brought up. The processor itself is on [[CPU Am29000]].
 
 ## Setting it up: getting the rocket
 
-Three files are involved. Two stay on your computer; only the third goes
+### What you need
+
+Four files, none of which OpenMac ships:
+
+1. **The Macintosh IIfx ROM** — a `.ROM` file, 512 KB (524,288 bytes),
+   checksum `4147DD77`.
+2. **The 8•24 GC card ROM** — **`341-0266_1.1.BIN`**, 64 KB (65,536 bytes).
+   Apple part 341-0266, version 1.1.
+3. **Apple's 8•24 GC software, version 7.0.1** — as the disk image
+   **`Apple 8•24 GC Software.hda`** (1 MB), or as the archive
+   **`Apple_8-24_GC_Software.sea_.bin`** (747,264 bytes). Either one contains
+   the control panel file **`8•24 GC`** (a Macintosh file, so it has no
+   extension), which is the only piece that gets installed.
+4. **A startup hard disk image with System 7.0, 7.0.1 or 7.1 installed** — an
+   `.img`, `.dsk` or `.hda` file. Apple's read-me says this version of the
+   software must not be used under System 6 and is not fully compatible with
+   System 7.5.
+
+### Where each one goes
+
+Everything stays on your computer except the control panel, which goes
 inside the Mac.
 
 | File | What it is | Where it goes |
@@ -35,11 +55,8 @@ extension that draws the rocket, the `.GraphAccel` driver, and the GC
 QuickDraw code that gets loaded into the card. Nothing else has to be
 installed.
 
-Also needed: the IIfx ROM (`4147DD77`) and a startup hard disk with **System
-7.0, 7.0.1 or 7.1** on it. Apple's read-me says this version must not be used
-under System 6 and is not fully compatible with System 7.5. The software disk
-also carries a second folder, *8•24 GC SW 1.1 (for System 6)*; that one is
-untested in OpenMac.
+The software disk also carries a second folder, *8•24 GC SW 1.1 (for System
+6)*; that one is untested in OpenMac.
 
 ### Steps
 
