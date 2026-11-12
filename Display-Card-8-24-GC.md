@@ -20,9 +20,7 @@ image in OpenMac.
 
 ### What you need
 
-1. **The 8•24 GC card ROM** — **`341-0266_1.1.BIN`** (64 KB). Select it in
-   OpenMac under **Machine ▸ 8•24 GC Card ROM…**. It stays on your computer
-   and is not copied into the Mac.
+1. **The 8•24 GC card ROM** — **`341-0266_1.1.BIN`** (64 KB).
 2. **Apple's 8•24 GC software** — the disk image
    **`Apple 8•24 GC Software.hda`** (1 MB), or the archive
    **`Apple_8-24_GC_Software.sea_.bin`**.
@@ -39,18 +37,22 @@ for System 7. Use the version that matches the System installed on your Mac:
 
 To install it:
 
-1. Drag **`Apple 8•24 GC Software.hda`** from your computer onto the Mac's
+1. In OpenMac, choose **Machine ▸ 8•24 GC Card ROM…** and select
+   **`341-0266_1.1.BIN`**. This has to be done first: it installs the card
+   in the IIfx, and the Mac restarts with it. The file stays on your computer
+   and is not copied into the Mac.
+2. Drag **`Apple 8•24 GC Software.hda`** from your computer onto the Mac's
    desktop in the OpenMac window, then restart the Mac. OpenMac may offer to
    restart for you; if it does not, restart it yourself. When the Mac is back
    at the desktop, the *Apple 8•24 GC Software* disk is there alongside your
    hard drive.
-2. Open the *Apple 8•24 GC Software* disk and the folder for your System (see
+3. Open the *Apple 8•24 GC Software* disk and the folder for your System (see
    the table above) to find the software file.
-3. Open your Mac's hard drive.
-4. Open the **System Folder**.
-5. Locate the **Control Panels** folder inside it.
-6. Place the software file for your System in the **Control Panels** folder.
-7. Restart the Mac.
+4. Open your Mac's hard drive.
+5. Open the **System Folder**.
+6. Locate the **Control Panels** folder inside it.
+7. Place the software file for your System in the **Control Panels** folder.
+8. Restart the Mac.
 
 During startup the 8•24 GC icon appears at the bottom left of the screen and
 its rocket lifts off and climbs the left edge, which confirms that the
