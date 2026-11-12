@@ -15,28 +15,28 @@ record of how it was brought up. The processor itself is on [[CPU Am29000]].
 
 ## Setting it up: getting the rocket
 
+These instructions assume the IIfx is already set up in OpenMac: the IIfx ROM
+is loaded, and the Mac starts from your hard disk image into System 7 and
+reaches the Finder. The 8•24 GC software is for **System 7.0, 7.0.1 or 7.1**;
+Apple's read-me says it must not be used under System 6 and is not fully
+compatible with System 7.5.
+
 ### What you need
 
-Four files, none of which OpenMac ships:
+Two files, neither of which OpenMac ships:
 
-1. **The Macintosh IIfx ROM** — a `.ROM` file, 512 KB (524,288 bytes),
-   checksum `4147DD77`.
-2. **The 8•24 GC card ROM** — **`341-0266_1.1.BIN`**, 64 KB (65,536 bytes).
+1. **The 8•24 GC card ROM** — **`341-0266_1.1.BIN`**, 64 KB (65,536 bytes).
    Apple part 341-0266, version 1.1.
-3. **Apple's 8•24 GC software, version 7.0.1** — as the disk image
-   **`Apple 8•24 GC Software.hda`** (1 MB), or as the archive
-   **`Apple_8-24_GC_Software.sea_.bin`** (747,264 bytes). Either one contains
-   the control panel file **`8•24 GC`** (a Macintosh file, so it has no
-   extension), which is the only piece that gets installed.
-4. **A startup hard disk image with System 7.0, 7.0.1 or 7.1 installed** — an
-   `.img`, `.dsk` or `.hda` file. Apple's read-me says this version of the
-   software must not be used under System 6 and is not fully compatible with
-   System 7.5.
+2. **Apple's 8•24 GC software, version 7.0.1** — the disk image
+   **`Apple 8•24 GC Software.hda`** (1 MB). The same software also circulates
+   as the archive **`Apple_8-24_GC_Software.sea_.bin`** (747,264 bytes).
+   Either one contains the control panel file **`8•24 GC`** (a Macintosh
+   file, so it has no extension), which is the only piece that gets installed.
 
 ### Where each one goes
 
-Everything stays on your computer except the control panel, which goes
-inside the Mac.
+Both files stay on your computer. Only the control panel that is inside the
+software disk goes into the Mac.
 
 | File | What it is | Where it goes |
 |---|---|---|
@@ -60,39 +60,33 @@ The software disk also carries a second folder, *8•24 GC SW 1.1 (for System
 
 ### Steps
 
-1. **The IIfx ROM (`.ROM`).** Choose **Machine ▸ Model ▸ Macintosh IIfx**,
-   then **File ▸ Open ROM…** and pick the IIfx `.ROM` file. *Where it goes:*
-   nowhere — it stays where it is on your computer and OpenMac remembers the
-   path.
-2. **The card ROM (`341-0266_1.1.BIN`).** Choose **Machine ▸ 8•24 GC Card
-   ROM…** and pick `341-0266_1.1.BIN`. *Where it goes:* nowhere — it also
-   stays on your computer; do not copy it into the Mac. The IIfx restarts with
-   the real card in slot `$9`. The Mac works from here on, but nothing is
-   accelerated yet and there is no rocket.
-3. **The startup disk (`.img`, `.dsk` or `.hda`).** Choose **File ▸ Attach
-   Hard Disk…**, pick your System 7 hard disk image, and let the Mac start up
-   to the Finder. *Where it goes:* it stays on your computer; the Mac sees it
-   as its hard disk.
-4. **The software disk (`Apple 8•24 GC Software.hda`).** Drag
+Start with OpenMac running the IIfx, at the Finder.
+
+1. **The card ROM (`341-0266_1.1.BIN`).** Choose **Machine ▸ 8•24 GC Card
+   ROM…** and pick `341-0266_1.1.BIN`. *Where it goes:* nowhere — it stays on
+   your computer and OpenMac remembers the path; do not copy it into the Mac.
+   The IIfx restarts with the real card in slot `$9` and starts up to the
+   Finder again. Nothing is accelerated yet and there is no rocket.
+2. **The software disk (`Apple 8•24 GC Software.hda`).** Drag
    `Apple 8•24 GC Software.hda` from your file manager and drop it on the
    OpenMac window. OpenMac asks to restart the Mac so the disk appears; say
    yes. (If a host folder or the drop box is open, OpenMac asks to close it
    first — say yes to that too.) *Where it goes:* the `.hda` file stays on
    your computer; after the restart the Mac's desktop shows a second disk,
    under the startup disk, named *Apple 8•24 GC Software*.
-5. **Find the control panel (`8•24 GC`, no extension).** In the Mac,
+3. **Find the control panel (`8•24 GC`, no extension).** In the Mac,
    double-click the *Apple 8•24 GC Software* disk, then double-click the
    folder ***8•24 GC SW 7.0.1 (for System 7)***. Inside is one icon,
    ***8•24 GC***. That icon is the file to install.
-6. **Show the System Folder.** Double-click your startup disk (the top disk
+4. **Show the System Folder.** Double-click your startup disk (the top disk
    icon on the Mac's desktop) so its window shows the *System Folder*.
-7. **Install the control panel.** Drag the ***8•24 GC*** icon and drop it on
+5. **Install the control panel.** Drag the ***8•24 GC*** icon and drop it on
    the closed ***System Folder*** icon. The Finder says control panels need to
    be stored in the Control Panels folder and asks whether to put it there;
    click **OK**. *Where it goes:* on the startup disk, at
    **System Folder ▸ Control Panels ▸ 8•24 GC**. That is the only file that
    ends up inside the Mac.
-8. **Restart the Mac.** Choose **Special ▸ Restart** in the Mac's menu bar.
+6. **Restart the Mac.** Choose **Special ▸ Restart** in the Mac's menu bar.
 
 During that startup the 8•24 GC icon appears at the bottom left of the screen
 and its rocket lifts off and climbs the left edge. That is the card's Am29000
@@ -100,11 +94,11 @@ being released to run GC QuickDraw; from there on the desktop is drawn by the
 accelerator.
 
 **If your copy of the software is `Apple_8-24_GC_Software.sea_.bin`** instead
-of the `.hda`: in place of step 4, turn on **File ▸ Drop Box ▸ Keep Drop Box
+of the `.hda`: in place of step 2, turn on **File ▸ Drop Box ▸ Keep Drop Box
 on the Desktop** and drop the `.sea_.bin` file on the OpenMac window. It
 appears inside the Mac, in the drop box disk, as a self-extracting archive;
 double-click it there to unpack the same two folders, then carry on from
-step 5 with the unpacked ***8•24 GC SW 7.0.1 (for System 7)*** folder.
+step 3 with the unpacked ***8•24 GC SW 7.0.1 (for System 7)*** folder.
 
 Apple's read-me, which ships on the software disk, describes the install the
 same way:
