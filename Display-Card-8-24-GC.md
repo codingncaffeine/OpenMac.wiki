@@ -39,11 +39,18 @@ for System 7. Use the version that matches the System installed on your Mac:
 
 To install it:
 
-1. Open your Mac's hard drive.
-2. Open the **System Folder**.
-3. Locate the **Control Panels** folder inside it.
-4. Place the software file for your System in the **Control Panels** folder.
-5. Restart the Mac.
+1. Drag **`Apple 8•24 GC Software.hda`** from your computer onto the Mac's
+   desktop in the OpenMac window, then restart the Mac. OpenMac may offer to
+   restart for you; if it does not, restart it yourself. When the Mac is back
+   at the desktop, the *Apple 8•24 GC Software* disk is there alongside your
+   hard drive.
+2. Open the *Apple 8•24 GC Software* disk and the folder for your System (see
+   the table above) to find the software file.
+3. Open your Mac's hard drive.
+4. Open the **System Folder**.
+5. Locate the **Control Panels** folder inside it.
+6. Place the software file for your System in the **Control Panels** folder.
+7. Restart the Mac.
 
 During startup the 8•24 GC icon appears at the bottom left of the screen and
 its rocket lifts off and climbs the left edge, which confirms that the
