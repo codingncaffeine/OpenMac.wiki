@@ -75,22 +75,46 @@ described on [[SCSI Hard Disk]]. This is the step where the driver builds its ow
 Device Control Entry and unit-table slot, and therefore the step where anything
 wrong with that slot surfaces immediately.
 
-**Timing rules for anything the machine injects.** Three, each learned from a
+**Timing rules for anything the machine injects.** Four, each learned from a
 failure:
 
 1. Claim the driver's Prime **the frame the boot scan installs it**. Later than
    that and the System's own startup mount has already failed and written the
    volume off.
-2. Mount within about a second. An application builds its disk list *at launch*,
-   so a volume mounted eight seconds in never appears however correct it is.
+2. Mount before the first application is launched. An application builds its
+   disk list *at launch*, so a volume mounted eight seconds in never appears
+   however correct it is.
 3. Never inject a trap into a running application carelessly. Posting into the
    installer cost it its window and hung it on a watch cursor — and the fact
    that a boot with no hard disk stayed healthy is what identified it.
+4. Never run a trap where a clock tick happened to fall. A mount, an unmount or
+   a flush allocates memory and calls the File Manager, which a Macintosh
+   allows from a program's own level only. A mount put in at a fixed frame on
+   the Classic landed in a block move inside a heap compaction, walked the
+   half-moved heap for good and left the machine on an empty desktop.
 
-Injection is gated on: not being inside our own driver hook, the File Manager's
-queue initialised and its busy flag clear, a **live volume-control-block queue**
-rather than a frame count, not being mid-interrupt, and the volume not already
-mounted.
+So the work is noted and the CPU is asked to stop **in front of the guest's
+next event call** — `_GetNextEvent`, `_WaitNextEvent`, `_EventAvail`,
+`_SystemTask`, met with interrupts open — which is where a real machine mounts
+an inserted disk. Until the first application is launched a startup makes no
+event calls, and the Resource Manager's reads serve instead: they are what a
+startup is made of, and their caller expects memory to move. The periodic work
+(mounts, the CD driver, a staged eject) is offered once a second; an unmount
+the front end asks for is carried out at the next such call and answered when
+the front end asks again; the flush before a disk image is written out runs the
+guest on to the next call, and falls back to where the guest stands only when
+it makes none.
+
+At that call the old checks still apply: not inside our own driver hook, the
+File Manager's queue initialised and its busy flag clear, a **live
+volume-control-block queue** rather than a frame count, and the volume not
+already mounted.
+
+**A restart the guest starts itself** (Special > Restart) is a new startup:
+the CPU arrives at the ROM's entry, and everything the machine learned about
+the last one is void from there — the drivers it hooked, the driver it
+installed, the parameter block it kept in the System heap — and the second
+disk is mounted afresh for the new System.
 
 **Failure looks like this.** When the ROM gives up it drops the display to
 1bpp, draws its error code, masks interrupts to level 7, and plays the

@@ -117,8 +117,9 @@ the RTC second are accumulators on the same cycle count. Details on
   [[Video DAFB]] swatch interrupts, and the priority order is SCC at level 4,
   VIA2 at 2, VIA1 at 1.
 - **Per frame** — the same idle-wake and mount-pump housekeeping as the Classic,
-  under the same rule: never inject into a running application, and gate on a
-  live volume-control-block queue rather than a frame count.
+  under the same rules: gate on a live volume-control-block queue rather than
+  a frame count, and run a trap for the host only in front of the guest's next
+  event call (see [[Boot Process]]).
 
 For the reverse-engineering discipline behind all of the above, see
 [[Clean-Room Methodology]] and its [[Clean-Room Receipts]] ledger. For how it

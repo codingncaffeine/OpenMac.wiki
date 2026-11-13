@@ -142,27 +142,50 @@ and no guesswork:
    identified the culprit as code this project had planted rather than anything
    Apple shipped.
 
-### The Quadra 950: starting from a saved state
+### Starting from a saved state
 
-`openmac_trace950` is the same kind of tool for the [[Quadra 950]], and it can
-stop and go on later. `--save-state-at FRAME FILE` writes the whole running
-machine before that frame runs, `--save-state FILE` writes it when the run
-ends, and `--load-state FILE` starts from one, with frame numbers going on from
-the state's own.
+Every machine's tool can stop and go on later: `openmac_trace` (Classic),
+`openmac_trace030` (IIfx), `openmac_trace040` (Quadra 650) and
+`openmac_trace950` (the same kind of tool for the [[Quadra 950]]).
+`--save-state FILE` writes the whole running machine when the run ends and
+`--load-state FILE` starts from one. On the Classic and the two Quadras
+`--save-state-at FRAME FILE` writes it before that frame runs, and frame
+numbers go on from the state's own.
 
 A state holds the processor, RAM, every chip, both hard disks' contents and the
 floppy in the drive, in the format of the IIfx's checkpoints. It loads only into
-a machine with the same ROM, RAM, video RAM, monitor and SCSI layout, and says
-which of them is different when it refuses. A CD is the loader's to put back.
+a machine built the same way, and says what is different when it refuses:
 
-The test of a saved state is that nothing can tell it was used. A run resumed
-from frame 1200, in the middle of the ROM's startup, ends at frame 3600 in a
-state that is byte for byte the uninterrupted run's; so does one resumed at the
-Finder's desktop with a volume put away afterwards, and so does Mac OS 8.1.
+| Machine | Has to match |
+|---|---|
+| Classic | ROM, RAM, external floppy drive, CD-ROM drive, network adapter |
+| IIfx | ROM, the video card's ROM, RAM |
+| Quadra 650 | ROM, RAM, monitor |
+| Quadra 950 | ROM, RAM, video RAM, monitor, SCSI layout |
+
+A CD is the loader's to put back.
+
+The test of a saved state is that nothing can tell it was used. On each of the
+four machines a resumed run ends in a state that is byte for byte the
+uninterrupted run's: resumed in the middle of a startup on the Classic and the
+two Quadras, at the Finder's desktop on the IIfx, and on the Quadra 950 also at
+the desktop with a volume put away afterwards and under Mac OS 8.1.
 
 The app takes the same file: `OPENMAC_STATE=FILE` starts the session's first
 machine from it, which is how a window test begins at a desktop in seconds
 instead of at power-on.
+
+### When the guest can take a call
+
+`--call-census` (IIfx and both Quadra tools) prints, for each second of the
+run, how many event calls and Resource Manager reads the guest made with
+interrupts open and the longest stretch of frames without an event call. These
+are the moments the machine runs a call of its own on the guest (see
+[[Boot Process]]): an idle Mac OS 8.1 Finder makes an event call every five
+frames, an idle System 7.5 Finder once a second, and a startup makes none
+until the Finder is up. `--guest-restart-at-frame N` (IIfx) and
+`--guest-restart-at N` (Quadras) have the guest restart itself, the road
+Special > Restart takes.
 
 ## The IIfx tool
 
