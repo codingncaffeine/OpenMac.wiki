@@ -60,6 +60,12 @@ and the specific reverse-engineered behaviors behind them.
 | [[Floppy SWIM2]] | Serving `.Sony` Prime through both address faces, container peel-and-reassemble write-back, and the eject ordering that decides whether a volume comes back. |
 | [[Apple Sound Chip]] | The two FIFOs, the interrupt enables that live at the registers nothing writes, level-not-edge interrupt semantics, and the CD-XA ADPCM startup chime. |
 
+## Quadra 950
+
+| Unit | Covers |
+|---|---|
+| [[Quadra 950]] | The machine itself: how the ROM recognizes it, the address map, the memory controller's bank registers, both VIAs, the microcontroller that holds the clock, parameter RAM and power, the two I/O Processors, both SCSI buses, the stand-alone video chip with its display and depth tables, sound, and the power-on order with the ROM's self-tests. |
+
 The disk stack built on top of both SCSI controllers has its own deep-dive
 rather than living in this index: see [[SCSI Hard Disk]].
 

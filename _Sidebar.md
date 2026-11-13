@@ -9,6 +9,7 @@
 **Machines**
 - [[Macintosh IIfx]]
 - [[Quadra 650]]
+- [[Quadra 950]]
 
 **Shared Hardware**
 - [[VIA 6522]]
