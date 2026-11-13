@@ -142,6 +142,28 @@ and no guesswork:
    identified the culprit as code this project had planted rather than anything
    Apple shipped.
 
+### The Quadra 950: starting from a saved state
+
+`openmac_trace950` is the same kind of tool for the [[Quadra 950]], and it can
+stop and go on later. `--save-state-at FRAME FILE` writes the whole running
+machine before that frame runs, `--save-state FILE` writes it when the run
+ends, and `--load-state FILE` starts from one, with frame numbers going on from
+the state's own.
+
+A state holds the processor, RAM, every chip, both hard disks' contents and the
+floppy in the drive, in the format of the IIfx's checkpoints. It loads only into
+a machine with the same ROM, RAM, video RAM, monitor and SCSI layout, and says
+which of them is different when it refuses. A CD is the loader's to put back.
+
+The test of a saved state is that nothing can tell it was used. A run resumed
+from frame 1200, in the middle of the ROM's startup, ends at frame 3600 in a
+state that is byte for byte the uninterrupted run's; so does one resumed at the
+Finder's desktop with a volume put away afterwards, and so does Mac OS 8.1.
+
+The app takes the same file: `OPENMAC_STATE=FILE` starts the session's first
+machine from it, which is how a window test begins at a desktop in seconds
+instead of at power-on.
+
 ## The IIfx tool
 
 `openmac_trace030` drives the [[Macintosh IIfx]] and, through it, the second
