@@ -155,5 +155,33 @@ desktop was, for a long time, the 24-bit signature: the card's activation was
 panicking and restarting every round (see [[CPU Am29000]]). Both addressing
 modes now end on the same desktop.
 
+## The SE/30's boot
+
+The Macintosh SE/30 ([[Macintosh SE30]]) runs the ROM it shares with the
+Macintosh II, IIx and IIcx, and its start has the Classic's shape with these
+differences:
+
+- **Which machine first.** Before anything else the ROM reads two lines, one on
+  each VIA, and looks the pair up in a four-byte table: that is how one ROM
+  knows it is in an SE/30.
+- **The overlay** comes off when the ROM makes VIA1 port A bit 4 an output with
+  its latch at 0.
+- **Sizing, then a short test.** The ROM finds the two banks by setting the
+  RAM-size bits and probing, then tests the first 8 MB only: about 5 seconds of
+  machine time with 4 MB and about 9 with 8 MB or more, however much is fitted.
+  64 MB in bank A alone fails the ROM's fifth start-up test, as on a real
+  machine.
+- **The clock falls behind.** The ROM reads the clock chip part-way through
+  that test and runs the rest with interrupts off, so the System's clock starts
+  a few seconds behind the chip and stays there.
+- **The screen** has no controller. The ROM finds a video ROM in slot `$E` and
+  the driver in it turns the picture on; without the original file OpenMac
+  supplies its own, which answers every call the same way.
+- **The floppy** is worked by the ROM's own driver through the SWIM chip, in
+  both of the chip's modes; nothing is intercepted.
+- **System 7.1 with the 32-Bit System Enabler starts twice.** About a second in,
+  the Enabler calls the ROM's start-up routines again from RAM and has the
+  System built a second time on a new heap, without a restart.
+
 ---
 *Provenance for this page's reverse-engineered facts is recorded in the [[Clean-Room Receipts]] ledger.*

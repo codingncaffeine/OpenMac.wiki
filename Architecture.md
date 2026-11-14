@@ -1,11 +1,14 @@
 # Architecture
 
-OpenMac's core is a single dependency-free C++20 static library holding **three
+OpenMac's core is a single dependency-free C++20 static library holding **five
 machines**. Each is a CPU interpreter driving a set of peer devices, all owned
 directly by a machine object and wired the way that logic board wires them:
 
 - `Machine` — a **Macintosh Classic**: a [[CPU 68000]] with a VIA, the
   real-time clock, ADB, and an NCR 5380 SCSI controller.
+- `Se30Machine` — a **Macintosh SE/30** ([[Macintosh SE30]]): a 68030/68882 with two
+  VIAs, a screen with no controller behind a video ROM, an NCR 5380, the SWIM
+  chip with a SuperDrive, a Z8530 and the ASC.
 - `IifxMachine` — a **[[Macintosh IIfx]]**: a 68030/68882 behind the FMC memory
   controller and the OSS interrupt controller, two I/O Processors running Apple's
   firmware, an NCR 5380 with its DMA channel, the ASC, and in slot `$9` the
@@ -13,10 +16,15 @@ directly by a machine object and wired the way that logic board wires them:
   desktop.
 - `QuadraMachine` — a **[[Quadra 650]]**: a [[CPU 68040]] with two VIAs, DAFB
   video, a 53C96, a SWIM2, a Z8530 and the EASC sound chip.
+- `Quadra950Machine` — a **[[Quadra 950]]**: the same processor behind a
+  four-bank memory controller, its own DAFB, two 53C96 buses, two I/O
+  Processors, and a microcontroller for the clock, parameter RAM and power.
 
-They share the file-system and disk-image layers, the front end, and exactly two
-chip models — the VIA 6522 and the 343-0042 clock/PRAM part, which really are
-the same silicon in all three machines.
+They share the file-system and disk-image layers, the front end, and the chip
+models that really are the same silicon from one board to the next: the VIA
+6522 on every board, and the 343-0042 clock/PRAM part, the 5380, the Apple
+Sound Chip, the SWIM and the ADB transceiver between the machines that carry
+them.
 
 This page is a short index. Each hardware unit has its own page with the actual
 clean-room receipts — register maps, base addresses, bit layouts, ROM addresses,
@@ -40,6 +48,12 @@ and the specific reverse-engineered behaviors behind them.
 | [[Disk IWM and Sony]] | The high-level `.Sony` driver interception that replaces IWM bit-level emulation, the minimal IWM sense-line model underneath it, and why it supports larger-than-original floppy images. |
 | [[Video]] | The 512×342 1bpp framebuffer, the main/alternate buffer toggle, and VBL timing. |
 | [[Sound]] | The per-scanline PWM sample readout and why the startup chime is the ROM's own generated waveform. |
+
+## Macintosh SE/30
+
+| Unit | Covers |
+|---|---|
+| [[Macintosh SE30]] | The machine itself: how the ROM recognizes it, the address map, the overlay, the two RAM banks and the thirteen sizes that start, both VIAs, the clock, the SCSI chip's three faces, sound, the floppy drive, the screen and both video ROMs, the cycle lengths behind its speed, the 32-Bit System Enabler, and System 7.5's Apple menu fault. |
 
 ## Macintosh IIfx
 

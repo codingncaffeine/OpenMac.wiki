@@ -7,6 +7,7 @@
 - [[Clean-Room Receipts]]
 
 **Machines**
+- [[Macintosh SE30]]
 - [[Macintosh IIfx]]
 - [[Quadra 650]]
 - [[Quadra 950]]
